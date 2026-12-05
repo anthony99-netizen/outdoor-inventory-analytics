@@ -1,0 +1,26 @@
+sku,product,category,supplier_id,price,unit_cost,on_hand
+PA-001,Daypack 24L,Packs,S2,166,67.57,138
+PA-002,Summit Pack 32L,Packs,S2,158,57.23,0
+PA-003,Hip Pack,Packs,S2,165,74.61,0
+PA-004,Travel Pack 40L,Packs,S2,134,53.36,77
+PA-005,Sling Pack,Packs,S2,153,69.91,97
+PA-006,Kids Daypack,Packs,S2,111,46.85,13
+BA-001,Tote,Bags,S1,88,38.03,86
+BA-002,Duffel 40L,Bags,S1,60,28.57,0
+BA-003,Duffel 60L,Bags,S1,85,31.9,0
+BA-004,Laptop Sleeve,Bags,S1,41,15.17,34
+BA-005,Dopp Kit,Bags,S1,83,39.49,19
+BA-006,Mini Tote,Bags,S1,61,25.07,2
+AP-001,Fleece Pullover,Apparel,S3,49,20.18,18
+AP-002,Puffer Vest,Apparel,S3,111,45.16,91
+AP-003,Rain Shell,Apparel,S3,129,58.65,28
+AP-004,Trail Shorts,Apparel,S3,67,29.39,0
+AP-005,Wool Beanie,Apparel,S3,57,20.0,5
+AP-006,Logo Tee,Apparel,S3,110,48.58,8
+AP-007,Climb Pant,Apparel,S3,87,36.88,62
+AC-001,Carabiner Keychain,Accessories,S4,15,6.55,0
+AC-002,Water Bottle,Accessories,S4,30,13.48,36
+AC-003,Patch Set,Accessories,S4,30,12.68,36
+AC-004,Trucker Hat,Accessories,S4,13,5.29,0
+AC-005,Pack Rain Cover,Accessories,S4,25,11.52,0
+AC-006,Gear Pouch,Accessories,S4,13,5.03,0

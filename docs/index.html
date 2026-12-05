@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outdoor Inventory Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a supply chain analyst's one-page brief to the ops lead: finding first, then proof, then the fix.
+   IDEA: a trail map: contour ground, blaze-orange marks for where the trouble is.
+   PICTURE: monthly revenue by category, stacked, so the summer pack peak and the stockout gaps show.
+   COLOUR and TYPE: slate ground, sand paper, blaze orange accent; Archivo titles, Inter text.
+   LAYOUT: dark title band with KPIs, then chart, losses, suppliers, reorder table, fixes, method. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#14191c);--card:light-dark(#fffdf8,#1d2428);--ink:light-dark(#1b2226,#e9e6df);--mute:light-dark(#5c666b,#9aa5aa);--line:light-dark(#ddd6c8,#2e383d);--blaze:#e8561f;--slate:#1f2a30;
+--c0:#e8561f;--c1:#2f7f8f;--c2:#c9a227;--c3:#8a6fb0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--slate);color:#f4f1ea;position:relative;overflow:hidden}
+header svg.topo{position:absolute;inset:0;width:100%;height:100%;opacity:.13}
+header .wrap{position:relative}
+h1,h2{font-family:Archivo,system-ui,sans-serif;font-weight:800;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,4.6vw,52px);max-width:22ch}h2{font-size:clamp(22px,2.6vw,30px)}
+.lede{max-width:68ch;color:#cfd6d9;margin:0 0 28px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.kpi{border-top:3px solid #3c4b52;padding-top:10px}.kpi.hot{border-color:var(--blaze)}
+.kpi b{display:block;font:800 clamp(28px,3.4vw,40px)/1.1 Archivo,sans-serif;white-space:nowrap}
+.kpi span{color:#b8c2c6;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:clamp(16px,2.4vw,28px);margin-bottom:22px}
+.note{color:var(--mute);font-size:14px;margin:.2em 0 1em}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-bottom:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:22px}
+.bar{display:grid;grid-template-columns:minmax(0,9.5em) 1fr 9.5em;gap:10px;align-items:center;font-size:14px;margin:7px 0}
+.bar .t{height:16px;background:var(--line);border-radius:4px;overflow:hidden}.bar .t i{display:block;height:100%}
+.bar .v{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:5.5em}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.flag{color:#fff;background:var(--blaze);border-radius:4px;padding:1px 7px;font-size:12px;font-weight:600;white-space:nowrap}
+.bad{color:var(--blaze);font-weight:600}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.filters button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--blaze);outline-offset:2px}
+ol.fix{padding-left:1.2em;max-width:72ch}ol.fix li{margin-bottom:.8em}
+a{color:inherit}details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band">
+  <svg class="topo" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true" id="topo"></svg>
+  <div class="wrap">
+    <h1 id="title">Late pack shipments are the biggest leak in this inventory</h1>
+    <p class="lede" id="lede"></p>
+    <div class="kpis" id="kpis"></div>
+  </div>
+</header>
+
+<main class="band"><div class="wrap">
+  <section class="card">
+    <h2>Packs peak in summer, exactly when they run out</h2>
+    <p class="note">Monthly revenue by category, Dec 2024 to Nov 2026. Dips inside a peak season are stockouts, not weak demand.</p>
+    <div class="legend" id="legend"></div>
+    <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Stacked bar chart of monthly revenue by category"></svg></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Where sales were lost</h2>
+      <p class="note">Estimated revenue lost on stockout days, top 10 SKUs.</p>
+      <div id="lost"></div>
+    </section>
+    <section class="card">
+      <h2>One supplier misses its own quote</h2>
+      <p class="note">Received purchase orders. On time means received by the promised date.</p>
+      <table class="stack"><thead><tr><th>Supplier</th><th class="n">Quoted days</th><th class="n">Actual days</th><th class="n">On time</th><th class="n">Worst late</th></tr></thead><tbody id="sup"></tbody></table>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Reorder points rebuilt on real lead times</h2>
+    <p class="note">Old rule: average demand x (quoted lead time + 7 days). New: demand x actual lead time + safety stock for a 95% service level. Flagged rows should be ordered now, counting stock already on order.</p>
+    <div class="filters" id="filters"></div>
+    <div class="scroll"><table><thead><tr><th>SKU</th><th>Product</th><th>ABC</th><th class="n">On hand</th><th class="n">On order</th><th class="n">Units/day</th><th class="n">Old ROP</th><th class="n">New ROP</th><th class="n">Weeks left</th><th></th></tr></thead><tbody id="rop"></tbody></table></div>
+  </section>
+
+  <section class="card">
+    <h2>What to do this quarter</h2>
+    <ol class="fix" id="fix"></ol>
+  </section>
+
+  <footer>
+    <p>Built with Python (pandas), SQL (SQLite) and plain HTML/SVG by Anthony Granados. The brand and its numbers are simulated with a fixed seed so every result can be reproduced; the methods are the ones used on real ERP and WMS data.
+    <a href="https://github.com/anthony99-netizen/outdoor-inventory-analytics">Code and SQL on GitHub</a>.</p>
+  </footer>
+</div></main>
+
+<script>
+{
+const D = {"kpi": {"revenue": 3104672, "lost_revenue": 300759, "stockout_days": 1097, "a_skus": 14, "skus": 25, "reorder_now": 4, "worst_supplier": "Bandung Packworks", "worst_on_time": 16.7, "worst_quoted": 75, "worst_actual": 88.1, "packs_lost": 254367}, "monthly_revenue": [{"month": "2024-12", "category": "Accessories", "revenue": 14333.0}, {"month": "2024-12", "category": "Apparel", "revenue": 60627.0}, {"month": "2024-12", "category": "Bags", "revenue": 46852.0}, {"month": "2024-12", "category": "Packs", "revenue": 71030.0}, {"month": "2025-01", "category": "Accessories", "revenue": 8178.0}, {"month": "2025-01", "category": "Apparel", "revenue": 41345.0}, {"month": "2025-01", "category": "Bags", "revenue": 22291.0}, {"month": "2025-01", "category": "Packs", "revenue": 39230.0}, {"month": "2025-02", "category": "Accessories", "revenue": 7537.0}, {"month": "2025-02", "category": "Apparel", "revenue": 30855.0}, {"month": "2025-02", "category": "Bags", "revenue": 20851.0}, {"month": "2025-02", "category": "Packs", "revenue": 28408.0}, {"month": "2025-03", "category": "Accessories", "revenue": 7919.0}, {"month": "2025-03", "category": "Apparel", "revenue": 28911.0}, {"month": "2025-03", "category": "Bags", "revenue": 27309.0}, {"month": "2025-03", "category": "Packs", "revenue": 49625.0}, {"month": "2025-04", "category": "Accessories", "revenue": 9255.0}, {"month": "2025-04", "category": "Apparel", "revenue": 28042.0}, {"month": "2025-04", "category": "Bags", "revenue": 25601.0}, {"month": "2025-04", "category": "Packs", "revenue": 61532.0}, {"month": "2025-05", "category": "Accessories", "revenue": 10578.0}, {"month": "2025-05", "category": "Apparel", "revenue": 26047.0}, {"month": "2025-05", "category": "Bags", "revenue": 31474.0}, {"month": "2025-05", "category": "Packs", "revenue": 56693.0}, {"month": "2025-06", "category": "Accessories", "revenue": 10532.0}, {"month": "2025-06", "category": "Apparel", "revenue": 20865.0}, {"month": "2025-06", "category": "Bags", "revenue": 27409.0}, {"month": "2025-06", "category": "Packs", "revenue": 47588.0}, {"month": "2025-07", "category": "Accessories", "revenue": 9910.0}, {"month": "2025-07", "category": "Apparel", "revenue": 21291.0}, {"month": "2025-07", "category": "Bags", "revenue": 28559.0}, {"month": "2025-07", "category": "Packs", "revenue": 81269.0}, {"month": "2025-08", "category": "Accessories", "revenue": 9756.0}, {"month": "2025-08", "category": "Apparel", "revenue": 32355.0}, {"month": "2025-08", "category": "Bags", "revenue": 35018.0}, {"month": "2025-08", "category": "Packs", "revenue": 42524.0}, {"month": "2025-09", "category": "Accessories", "revenue": 10159.0}, {"month": "2025-09", "category": "Apparel", "revenue": 37110.0}, {"month": "2025-09", "category": "Bags", "revenue": 34647.0}, {"month": "2025-09", "category": "Packs", "revenue": 27183.0}, {"month": "2025-10", "category": "Accessories", "revenue": 9760.0}, {"month": "2025-10", "category": "Apparel", "revenue": 48020.0}, {"month": "2025-10", "category": "Bags", "revenue": 26598.0}, {"month": "2025-10", "category": "Packs", "revenue": 53088.0}, {"month": "2025-11", "category": "Accessories", "revenue": 16616.0}, {"month": "2025-11", "category": "Apparel", "revenue": 74726.0}, {"month": "2025-11", "category": "Bags", "revenue": 50194.0}, {"month": "2025-11", "category": "Packs", "revenue": 75090.0}, {"month": "2025-12", "category": "Accessories", "revenue": 7307.0}, {"month": "2025-12", "category": "Apparel", "revenue": 58367.0}, {"month": "2025-12", "category": "Bags", "revenue": 23353.0}, {"month": "2025-12", "category": "Packs", "revenue": 34414.0}, {"month": "2026-01", "category": "Accessories", "revenue": 7251.0}, {"month": "2026-01", "category": "Apparel", "revenue": 37914.0}, {"month": "2026-01", "category": "Bags", "revenue": 22920.0}, {"month": "2026-01", "category": "Packs", "revenue": 31558.0}, {"month": "2026-02", "category": "Accessories", "revenue": 7181.0}, {"month": "2026-02", "category": "Apparel", "revenue": 32048.0}, {"month": "2026-02", "category": "Bags", "revenue": 21529.0}, {"month": "2026-02", "category": "Packs", "revenue": 37585.0}, {"month": "2026-03", "category": "Accessories", "revenue": 8717.0}, {"month": "2026-03", "category": "Apparel", "revenue": 31400.0}, {"month": "2026-03", "category": "Bags", "revenue": 26048.0}, {"month": "2026-03", "category": "Packs", "revenue": 50950.0}, {"month": "2026-04", "category": "Accessories", "revenue": 8327.0}, {"month": "2026-04", "category": "Apparel", "revenue": 30140.0}, {"month": "2026-04", "category": "Bags", "revenue": 28241.0}, {"month": "2026-04", "category": "Packs", "revenue": 58089.0}, {"month": "2026-05", "category": "Accessories", "revenue": 9988.0}, {"month": "2026-05", "category": "Apparel", "revenue": 27038.0}, {"month": "2026-05", "category": "Bags", "revenue": 29849.0}, {"month": "2026-05", "category": "Packs", "revenue": 74461.0}, {"month": "2026-06", "category": "Accessories", "revenue": 10184.0}, {"month": "2026-06", "category": "Apparel", "revenue": 21957.0}, {"month": "2026-06", "category": "Bags", "revenue": 28842.0}, {"month": "2026-06", "category": "Packs", "revenue": 55168.0}, {"month": "2026-07", "category": "Accessories", "revenue": 9827.0}, {"month": "2026-07", "category": "Apparel", "revenue": 23194.0}, {"month": "2026-07", "category": "Bags", "revenue": 27430.0}, {"month": "2026-07", "category": "Packs", "revenue": 56746.0}, {"month": "2026-08", "category": "Accessories", "revenue": 10018.0}, {"month": "2026-08", "category": "Apparel", "revenue": 29510.0}, {"month": "2026-08", "category": "Bags", "revenue": 37478.0}, {"month": "2026-08", "category": "Packs", "revenue": 57031.0}, {"month": "2026-09", "category": "Accessories", "revenue": 8967.0}, {"month": "2026-09", "category": "Apparel", "revenue": 38735.0}, {"month": "2026-09", "category": "Bags", "revenue": 32188.0}, {"month": "2026-09", "category": "Packs", "revenue": 39371.0}, {"month": "2026-10", "category": "Accessories", "revenue": 9498.0}, {"month": "2026-10", "category": "Apparel", "revenue": 44823.0}, {"month": "2026-10", "category": "Bags", "revenue": 28269.0}, {"month": "2026-10", "category": "Packs", "revenue": 30105.0}, {"month": "2026-11", "category": "Accessories", "revenue": 14095.0}, {"month": "2026-11", "category": "Apparel", "revenue": 74113.0}, {"month": "2026-11", "category": "Bags", "revenue": 45689.0}, {"month": "2026-11", "category": "Packs", "revenue": 81969.0}], "abc": [{"sku": "PA-001", "product": "Daypack 24L", "category": "Packs", "revenue": 337312.0, "cum_share": 0.109, "abc_class": "A"}, {"sku": "PA-004", "product": "Travel Pack 40L", "category": "Packs", "revenue": 285688.0, "cum_share": 0.201, "abc_class": "A"}, {"sku": "PA-005", "product": "Sling Pack", "category": "Packs", "revenue": 257193.0, "cum_share": 0.284, "abc_class": "A"}, {"sku": "AP-002", "product": "Puffer Vest", "category": "Apparel", "revenue": 224220.0, "cum_share": 0.356, "abc_class": "A"}, {"sku": "PA-003", "product": "Hip Pack", "category": "Packs", "revenue": 209385.0, "cum_share": 0.423, "abc_class": "A"}, {"sku": "AP-003", "product": "Rain Shell", "category": "Apparel", "revenue": 198144.0, "cum_share": 0.487, "abc_class": "A"}, {"sku": "BA-006", "product": "Mini Tote", "category": "Bags", "revenue": 194407.0, "cum_share": 0.55, "abc_class": "A"}, {"sku": "BA-003", "product": "Duffel 60L", "category": "Bags", "revenue": 178670.0, "cum_share": 0.607, "abc_class": "A"}, {"sku": "AP-006", "product": "Logo Tee", "category": "Apparel", "revenue": 126390.0, "cum_share": 0.648, "abc_class": "A"}, {"sku": "BA-001", "product": "Tote", "category": "Bags", "revenue": 117040.0, "cum_share": 0.686, "abc_class": "A"}, {"sku": "AP-004", "product": "Trail Shorts", "category": "Apparel", "revenue": 113029.0, "cum_share": 0.722, "abc_class": "A"}, {"sku": "AP-005", "product": "Wool Beanie", "category": "Apparel", "revenue": 100434.0, "cum_share": 0.754, "abc_class": "A"}, {"sku": "AP-007", "product": "Climb Pant", "category": "Apparel", "revenue": 98310.0, "cum_share": 0.786, "abc_class": "A"}, {"sku": "BA-005", "product": "Dopp Kit", "category": "Bags", "revenue": 82004.0, "cum_share": 0.812, "abc_class": "A"}, {"sku": "PA-002", "product": "Summit Pack 32L", "category": "Packs", "revenue": 80422.0, "cum_share": 0.838, "abc_class": "B"}, {"sku": "BA-004", "product": "Laptop Sleeve", "category": "Bags", "revenue": 78638.0, "cum_share": 0.864, "abc_class": "B"}, {"sku": "BA-002", "product": "Duffel 40L", "category": "Bags", "revenue": 77880.0, "cum_share": 0.889, "abc_class": "B"}, {"sku": "AC-003", "product": "Patch Set", "category": "Accessories", "revenue": 74460.0, "cum_share": 0.913, "abc_class": "B"}, {"sku": "PA-006", "product": "Kids Daypack", "category": "Packs", "revenue": 70707.0, "cum_share": 0.935, "abc_class": "B"}, {"sku": "AC-002", "product": "Water Bottle", "category": "Accessories", "revenue": 47430.0, "cum_share": 0.951, "abc_class": "B"}, {"sku": "AC-001", "product": "Carabiner Keychain", "category": "Accessories", "revenue": 42675.0, "cum_share": 0.964, "abc_class": "C"}, {"sku": "AP-001", "product": "Fleece Pullover", "category": "Apparel", "revenue": 38906.0, "cum_share": 0.977, "abc_class": "C"}, {"sku": "AC-004", "product": "Trucker Hat", "category": "Accessories", "revenue": 34229.0, "cum_share": 0.988, "abc_class": "C"}, {"sku": "AC-006", "product": "Gear Pouch", "category": "Accessories", "revenue": 20774.0, "cum_share": 0.995, "abc_class": "C"}, {"sku": "AC-005", "product": "Pack Rain Cover", "category": "Accessories", "revenue": 16325.0, "cum_share": 1.0, "abc_class": "C"}], "stockouts": [{"sku": "PA-001", "product": "Daypack 24L", "category": "Packs", "stockout_days": 152, "avg_daily_units": 3.5, "lost_revenue": 88225.0}, {"sku": "PA-004", "product": "Travel Pack 40L", "category": "Packs", "stockout_days": 129, "avg_daily_units": 3.52, "lost_revenue": 60774.0}, {"sku": "PA-005", "product": "Sling Pack", "category": "Packs", "stockout_days": 135, "avg_daily_units": 2.81, "lost_revenue": 58008.0}, {"sku": "PA-006", "product": "Kids Daypack", "category": "Packs", "stockout_days": 156, "avg_daily_units": 1.1, "lost_revenue": 19005.0}, {"sku": "PA-003", "product": "Hip Pack", "category": "Packs", "stockout_days": 49, "avg_daily_units": 1.85, "lost_revenue": 14935.0}, {"sku": "PA-002", "product": "Summit Pack 32L", "category": "Packs", "stockout_days": 106, "avg_daily_units": 0.8, "lost_revenue": 13420.0}, {"sku": "BA-006", "product": "Mini Tote", "category": "Bags", "stockout_days": 39, "avg_daily_units": 4.6, "lost_revenue": 10941.0}, {"sku": "BA-003", "product": "Duffel 60L", "category": "Bags", "stockout_days": 31, "avg_daily_units": 3.0, "lost_revenue": 7894.0}, {"sku": "BA-001", "product": "Tote", "category": "Bags", "stockout_days": 31, "avg_daily_units": 1.89, "lost_revenue": 5167.0}, {"sku": "BA-005", "product": "Dopp Kit", "category": "Bags", "stockout_days": 35, "avg_daily_units": 1.41, "lost_revenue": 4100.0}, {"sku": "BA-002", "product": "Duffel 40L", "category": "Bags", "stockout_days": 35, "avg_daily_units": 1.86, "lost_revenue": 3898.0}, {"sku": "BA-004", "product": "Laptop Sleeve", "category": "Bags", "stockout_days": 26, "avg_daily_units": 2.72, "lost_revenue": 2895.0}, {"sku": "AC-003", "product": "Patch Set", "category": "Accessories", "stockout_days": 20, "avg_daily_units": 3.48, "lost_revenue": 2087.0}, {"sku": "AP-004", "product": "Trail Shorts", "category": "Apparel", "stockout_days": 11, "avg_daily_units": 2.31, "lost_revenue": 1706.0}, {"sku": "AC-006", "product": "Gear Pouch", "category": "Accessories", "stockout_days": 36, "avg_daily_units": 2.29, "lost_revenue": 1071.0}, {"sku": "AC-004", "product": "Trucker Hat", "category": "Accessories", "stockout_days": 21, "avg_daily_units": 3.71, "lost_revenue": 1012.0}, {"sku": "AC-002", "product": "Water Bottle", "category": "Accessories", "stockout_days": 13, "avg_daily_units": 2.2, "lost_revenue": 857.0}, {"sku": "AP-005", "product": "Wool Beanie", "category": "Apparel", "stockout_days": 6, "avg_daily_units": 2.43, "lost_revenue": 831.0}, {"sku": "AC-001", "product": "Carabiner Keychain", "category": "Accessories", "stockout_days": 14, "avg_daily_units": 3.95, "lost_revenue": 829.0}, {"sku": "AP-003", "product": "Rain Shell", "category": "Apparel", "stockout_days": 3, "avg_daily_units": 2.11, "lost_revenue": 815.0}, {"sku": "AC-005", "product": "Pack Rain Cover", "category": "Accessories", "stockout_days": 35, "avg_daily_units": 0.93, "lost_revenue": 813.0}, {"sku": "AP-006", "product": "Logo Tee", "category": "Apparel", "stockout_days": 4, "avg_daily_units": 1.58, "lost_revenue": 695.0}, {"sku": "AP-007", "product": "Climb Pant", "category": "Apparel", "stockout_days": 3, "avg_daily_units": 1.55, "lost_revenue": 405.0}, {"sku": "AP-001", "product": "Fleece Pullover", "category": "Apparel", "stockout_days": 7, "avg_daily_units": 1.1, "lost_revenue": 376.0}, {"sku": "AP-002", "product": "Puffer Vest", "category": "Apparel", "stockout_days": 0, "avg_daily_units": 2.77, "lost_revenue": 0.0}], "supplier_performance": [{"supplier_id": "S2", "supplier": "Bandung Packworks", "country": "Indonesia", "quoted_lead_days": 75, "pos_received": 42, "actual_lead_days": 88.1, "on_time_pct": 16.7, "worst_days_late": 35.0}, {"supplier_id": "S3", "supplier": "Denver Cut & Sew", "country": "USA", "quoted_lead_days": 21, "pos_received": 56, "actual_lead_days": 18.8, "on_time_pct": 89.3, "worst_days_late": 3.0}, {"supplier_id": "S1", "supplier": "Hanoi Sewn Goods", "country": "Vietnam", "quoted_lead_days": 60, "pos_received": 49, "actual_lead_days": 56.2, "on_time_pct": 93.9, "worst_days_late": 1.0}, {"supplier_id": "S4", "supplier": "Taichung Hardware", "country": "Taiwan", "quoted_lead_days": 45, "pos_received": 48, "actual_lead_days": 42.3, "on_time_pct": 97.9, "worst_days_late": 1.0}], "reorder": [{"sku": "PA-001", "product": "Daypack 24L", "category": "Packs", "supplier": "Bandung Packworks", "on_hand": 138, "on_order": 277, "avg_daily": 3.37, "old_rop": 277, "new_rop": 379, "safety_stock": 82, "weeks_of_supply": 5.8, "reorder_now": false}, {"sku": "PA-002", "product": "Summit Pack 32L", "category": "Packs", "supplier": "Bandung Packworks", "on_hand": 0, "on_order": 65, "avg_daily": 0.83, "old_rop": 68, "new_rop": 96, "safety_stock": 23, "weeks_of_supply": 0.0, "reorder_now": true}, {"sku": "PA-003", "product": "Hip Pack", "category": "Packs", "supplier": "Bandung Packworks", "on_hand": 0, "on_order": 162, "avg_daily": 1.83, "old_rop": 150, "new_rop": 207, "safety_stock": 46, "weeks_of_supply": 0.0, "reorder_now": true}, {"sku": "PA-004", "product": "Travel Pack 40L", "category": "Packs", "supplier": "Bandung Packworks", "on_hand": 77, "on_order": 282, "avg_daily": 3.49, "old_rop": 286, "new_rop": 393, "safety_stock": 86, "weeks_of_supply": 3.2, "reorder_now": true}, {"sku": "PA-005", "product": "Sling Pack", "category": "Packs", "supplier": "Bandung Packworks", "on_hand": 97, "on_order": 227, "avg_daily": 2.7, "old_rop": 222, "new_rop": 305, "safety_stock": 67, "weeks_of_supply": 5.1, "reorder_now": false}, {"sku": "PA-006", "product": "Kids Daypack", "category": "Packs", "supplier": "Bandung Packworks", "on_hand": 13, "on_order": 83, "avg_daily": 1.25, "old_rop": 102, "new_rop": 143, "safety_stock": 33, "weeks_of_supply": 1.5, "reorder_now": true}, {"sku": "BA-001", "product": "Tote", "category": "Bags", "supplier": "Hanoi Sewn Goods", "on_hand": 86, "on_order": 144, "avg_daily": 1.85, "old_rop": 124, "new_rop": 125, "safety_stock": 21, "weeks_of_supply": 6.6, "reorder_now": false}, {"sku": "BA-002", "product": "Duffel 40L", "category": "Bags", "supplier": "Hanoi Sewn Goods", "on_hand": 0, "on_order": 147, "avg_daily": 1.8, "old_rop": 121, "new_rop": 121, "safety_stock": 20, "weeks_of_supply": 0.0, "reorder_now": false}, {"sku": "BA-003", "product": "Duffel 60L", "category": "Bags", "supplier": "Hanoi Sewn Goods", "on_hand": 0, "on_order": 238, "avg_daily": 3.03, "old_rop": 203, "new_rop": 198, "safety_stock": 28, "weeks_of_supply": 0.0, "reorder_now": false}, {"sku": "BA-004", "product": "Laptop Sleeve", "category": "Bags", "supplier": "Hanoi Sewn Goods", "on_hand": 34, "on_order": 221, "avg_daily": 2.6, "old_rop": 174, "new_rop": 173, "safety_stock": 27, "weeks_of_supply": 1.9, "reorder_now": false}, {"sku": "BA-005", "product": "Dopp Kit", "category": "Bags", "supplier": "Hanoi Sewn Goods", "on_hand": 19, "on_order": 114, "avg_daily": 1.46, "old_rop": 98, "new_rop": 100, "safety_stock": 19, "weeks_of_supply": 1.9, "reorder_now": false}, {"sku": "BA-006", "product": "Mini Tote", "category": "Bags", "supplier": "Hanoi Sewn Goods", "on_hand": 2, "on_order": 361, "avg_daily": 4.4, "old_rop": 295, "new_rop": 286, "safety_stock": 39, "weeks_of_supply": 0.1, "reorder_now": false}, {"sku": "AP-001", "product": "Fleece Pullover", "category": "Apparel", "supplier": "Denver Cut & Sew", "on_hand": 18, "on_order": 92, "avg_daily": 1.09, "old_rop": 31, "new_rop": 29, "safety_stock": 9, "weeks_of_supply": 2.4, "reorder_now": false}, {"sku": "AP-002", "product": "Puffer Vest", "category": "Apparel", "supplier": "Denver Cut & Sew", "on_hand": 91, "on_order": 0, "avg_daily": 2.7, "old_rop": 76, "new_rop": 68, "safety_stock": 18, "weeks_of_supply": 4.8, "reorder_now": false}, {"sku": "AP-003", "product": "Rain Shell", "category": "Apparel", "supplier": "Denver Cut & Sew", "on_hand": 28, "on_order": 177, "avg_daily": 2.18, "old_rop": 61, "new_rop": 56, "safety_stock": 15, "weeks_of_supply": 1.8, "reorder_now": false}, {"sku": "AP-004", "product": "Trail Shorts", "category": "Apparel", "supplier": "Denver Cut & Sew", "on_hand": 0, "on_order": 191, "avg_daily": 2.27, "old_rop": 64, "new_rop": 58, "safety_stock": 16, "weeks_of_supply": 0.0, "reorder_now": false}, {"sku": "AP-005", "product": "Wool Beanie", "category": "Apparel", "supplier": "Denver Cut & Sew", "on_hand": 5, "on_order": 200, "avg_daily": 2.41, "old_rop": 67, "new_rop": 62, "safety_stock": 17, "weeks_of_supply": 0.3, "reorder_now": false}, {"sku": "AP-006", "product": "Logo Tee", "category": "Apparel", "supplier": "Denver Cut & Sew", "on_hand": 8, "on_order": 131, "avg_daily": 1.55, "old_rop": 43, "new_rop": 42, "safety_stock": 13, "weeks_of_supply": 0.7, "reorder_now": false}, {"sku": "AP-007", "product": "Climb Pant", "category": "Apparel", "supplier": "Denver Cut & Sew", "on_hand": 62, "on_order": 0, "avg_daily": 1.6, "old_rop": 45, "new_rop": 42, "safety_stock": 12, "weeks_of_supply": 5.5, "reorder_now": false}, {"sku": "AC-001", "product": "Carabiner Keychain", "category": "Accessories", "supplier": "Taichung Hardware", "on_hand": 0, "on_order": 322, "avg_daily": 3.83, "old_rop": 199, "new_rop": 189, "safety_stock": 27, "weeks_of_supply": 0.0, "reorder_now": false}, {"sku": "AC-002", "product": "Water Bottle", "category": "Accessories", "supplier": "Taichung Hardware", "on_hand": 36, "on_order": 183, "avg_daily": 2.13, "old_rop": 111, "new_rop": 108, "safety_stock": 18, "weeks_of_supply": 2.4, "reorder_now": false}, {"sku": "AC-003", "product": "Patch Set", "category": "Accessories", "supplier": "Taichung Hardware", "on_hand": 36, "on_order": 285, "avg_daily": 3.26, "old_rop": 169, "new_rop": 162, "safety_stock": 25, "weeks_of_supply": 1.6, "reorder_now": false}, {"sku": "AC-004", "product": "Trucker Hat", "category": "Accessories", "supplier": "Taichung Hardware", "on_hand": 0, "on_order": 298, "avg_daily": 3.63, "old_rop": 189, "new_rop": 183, "safety_stock": 29, "weeks_of_supply": 0.0, "reorder_now": false}, {"sku": "AC-005", "product": "Pack Rain Cover", "category": "Accessories", "supplier": "Taichung Hardware", "on_hand": 0, "on_order": 74, "avg_daily": 0.89, "old_rop": 46, "new_rop": 49, "safety_stock": 12, "weeks_of_supply": 0.0, "reorder_now": false}, {"sku": "AC-006", "product": "Gear Pouch", "category": "Accessories", "supplier": "Taichung Hardware", "on_hand": 0, "on_order": 181, "avg_daily": 2.25, "old_rop": 117, "new_rop": 113, "safety_stock": 18, "weeks_of_supply": 0.0, "reorder_now": false}]};
+const K = D.kpi, $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd = n => '$' + Math.round(n).toLocaleString('en-US');
+const k = n => '$' + (n >= 1e6 ? (n/1e6).toFixed(2) + 'M' : Math.round(n/1e3) + 'K');
+const cats = ['Packs','Bags','Apparel','Accessories'], col = c => `var(--c${cats.indexOf(c)})`;
+const abcOf = Object.fromEntries(D.abc.map(r => [r.sku, r.abc_class]));
+const packShare = K.packs_lost / K.lost_revenue;
+
+$('title').textContent = `Late pack shipments cost an estimated ${k(K.packs_lost)} in lost sales`;
+$('lede').textContent = `Two years of sales, stock and purchase orders for a ${K.skus}-SKU outdoor brand. Stockouts cost about ${k(K.lost_revenue)} (${(K.lost_revenue/K.revenue*100).toFixed(1)}% of revenue), and ${Math.round(packShare*100)}% of that is packs from one supplier whose real lead time runs ${Math.round(K.worst_actual - K.worst_quoted)} days past its quote.`;
+$('kpis').innerHTML = [
+  [k(K.revenue), 'revenue, 24 months'],
+  [k(K.lost_revenue), 'estimated lost to stockouts', 1],
+  [K.worst_on_time.toFixed(0) + '%', `on time from ${esc(K.worst_supplier)}`, 1],
+  [K.reorder_now, `SKUs to reorder now, of ${K.skus}`],
+].map(([b, s, hot]) => `<div class="kpi${hot ? ' hot' : ''}"><b>${b}</b><span>${s}</span></div>`).join('');
+
+// contour lines for the header
+$('topo').innerHTML = Array.from({length: 14}, (_, i) => {
+  const r = 40 + i * 34;
+  return `<ellipse cx="930" cy="250" rx="${r * 1.5}" ry="${r}" fill="none" stroke="#f4f1ea" stroke-width="1.5" transform="rotate(${-12 + i} 930 250)"/>`;
+}).join('');
+
+$('legend').innerHTML = cats.map(c => `<span><i style="background:${col(c)}"></i>${c}</span>`).join('');
+const months = [...new Set(D.monthly_revenue.map(r => r.month))];
+const byM = months.map(m => Object.fromEntries(D.monthly_revenue.filter(r => r.month === m).map(r => [r.category, r.revenue])));
+const svg = $('chart');
+const draw = () => {
+  const W = svg.clientWidth, H = svg.clientHeight, small = W < 520;
+  const pl = small ? 34 : 50, pb = 26, pt = 8, iw = W - pl - 6, ih = H - pb - pt;
+  const max = Math.max(...byM.map(o => cats.reduce((a, c) => a + (o[c] || 0), 0)));
+  const step = Math.ceil(max / 4 / 25000) * 25000, top = step * 4, bw = iw / months.length;
+  let s = '';
+  for (let v = 0; v <= top; v += step) {
+    const y = pt + ih - v / top * ih;
+    s += `<line x1="${pl}" x2="${W - 6}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pl - 6}" y="${y + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${v ? Math.round(v/1000) + 'K' : '0'}</text>`;
+  }
+  byM.forEach((o, i) => {
+    let y = pt + ih;
+    cats.forEach(c => {
+      const h = (o[c] || 0) / top * ih; y -= h;
+      s += `<rect x="${pl + i * bw + bw * .12}" y="${y}" width="${bw * .76}" height="${h}" fill="${col(c)}"><title>${months[i]} ${c}: ${usd(o[c] || 0)}</title></rect>`;
+    });
+    const [yr, mo] = months[i].split('-');
+    if (mo === '01' || mo === '07' || (!small && mo === '04') || (!small && mo === '10'))
+      s += `<text x="${pl + i * bw + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${['','Jan','','','Apr','','','Jul','','','Oct'][+mo]}${mo === '01' ? ' ' + yr.slice(2) : ''}</text>`;
+  });
+  svg.innerHTML = s;
+};
+const ro = new ResizeObserver(draw); ro.observe(svg);
+
+const lost = D.stockouts.slice(0, 10), lmax = lost[0].lost_revenue;
+$('lost').innerHTML = lost.map(r => `<div class="bar"><span title="${esc(r.sku)}">${esc(r.product)}</span><span class="t"><i style="width:${r.lost_revenue / lmax * 100}%;background:${col(r.category)}"></i></span><span class="v">${usd(r.lost_revenue)} · ${r.stockout_days}d</span></div>`).join('');
+
+$('sup').innerHTML = D.supplier_performance.map(r => `<tr><td>${esc(r.supplier)}<br><span class="note">${esc(r.country)}</span></td><td class="n">${r.quoted_lead_days}</td><td class="n${r.actual_lead_days > r.quoted_lead_days ? ' bad' : ''}">${r.actual_lead_days}</td><td class="n${r.on_time_pct < 80 ? ' bad' : ''}">${r.on_time_pct}%</td><td class="n">${r.worst_days_late > 0 ? r.worst_days_late + 'd' : 'never'}</td></tr>`).join('');
+
+let cat = 'All';
+const renderRop = () => {
+  const rows = D.reorder.filter(r => cat === 'All' || r.category === cat).sort((a, b) => (b.reorder_now - a.reorder_now) || (a.weeks_of_supply - b.weeks_of_supply));
+  $('rop').innerHTML = rows.map(r => `<tr><td>${esc(r.sku)}</td><td>${esc(r.product)}</td><td>${esc(abcOf[r.sku] || '')}</td><td class="n">${r.on_hand}</td><td class="n">${r.on_order}</td><td class="n">${r.avg_daily}</td><td class="n">${r.old_rop}</td><td class="n${r.new_rop > r.old_rop * 1.15 ? ' bad' : ''}">${r.new_rop}</td><td class="n">${r.weeks_of_supply ?? ''}</td><td>${r.reorder_now ? '<span class="flag">Order now</span>' : ''}</td></tr>`).join('');
+  for (const b of $('filters').children) b.setAttribute('aria-pressed', b.dataset.c === cat);
+};
+$('filters').innerHTML = ['All', ...cats].map(c => `<button type="button" data-c="${c}">${c}</button>`).join('');
+$('filters').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cat = b.dataset.c; renderRop(); } });
+renderRop();
+
+const packs = D.reorder.filter(r => r.category === 'Packs');
+const lift = packs.reduce((a, r) => a + r.new_rop, 0) / packs.reduce((a, r) => a + r.old_rop, 0) - 1;
+$('fix').innerHTML = [
+  `<b>Plan packs on the real lead time.</b> ${esc(K.worst_supplier)} quotes ${K.worst_quoted} days and delivers in ${Math.round(K.worst_actual)} days. Raising pack reorder points by ${Math.round(lift * 100)}% (table above) covers the gap plus normal swings.`,
+  `<b>Put the supplier on a scorecard.</b> Share the ${K.worst_on_time.toFixed(0)}% on-time rate, ask for a corrective plan, and quote a second source for the top pack SKUs so one factory can't empty the summer shelf.`,
+  `<b>Protect the A items first.</b> ${K.a_skus} of ${K.skus} SKUs drive 80% of revenue. Review their stock weekly; let C items run leaner to fund the extra pack inventory.`,
+  `<b>Order the ${K.reorder_now} flagged SKUs now</b> so stock lands before the spring ramp.`,
+].map(t => `<li>${t}</li>`).join('');
+}
+</script>
+</body>
+</html>

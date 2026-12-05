@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outdoor Inventory Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a supply chain analyst's one-page brief to the ops lead: finding first, then proof, then the fix.
+   IDEA: a trail map: contour ground, blaze-orange marks for where the trouble is.
+   PICTURE: monthly revenue by category, stacked, so the summer pack peak and the stockout gaps show.
+   COLOUR and TYPE: slate ground, sand paper, blaze orange accent; Archivo titles, Inter text.
+   LAYOUT: dark title band with KPIs, then chart, losses, suppliers, reorder table, fixes, method. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#14191c);--card:light-dark(#fffdf8,#1d2428);--ink:light-dark(#1b2226,#e9e6df);--mute:light-dark(#5c666b,#9aa5aa);--line:light-dark(#ddd6c8,#2e383d);--blaze:#e8561f;--slate:#1f2a30;
+--c0:#e8561f;--c1:#2f7f8f;--c2:#c9a227;--c3:#8a6fb0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--slate);color:#f4f1ea;position:relative;overflow:hidden}
+header svg.topo{position:absolute;inset:0;width:100%;height:100%;opacity:.13}
+header .wrap{position:relative}
+h1,h2{font-family:Archivo,system-ui,sans-serif;font-weight:800;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,4.6vw,52px);max-width:22ch}h2{font-size:clamp(22px,2.6vw,30px)}
+.lede{max-width:68ch;color:#cfd6d9;margin:0 0 28px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.kpi{border-top:3px solid #3c4b52;padding-top:10px}.kpi.hot{border-color:var(--blaze)}
+.kpi b{display:block;font:800 clamp(28px,3.4vw,40px)/1.1 Archivo,sans-serif;white-space:nowrap}
+.kpi span{color:#b8c2c6;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:clamp(16px,2.4vw,28px);margin-bottom:22px}
+.note{color:var(--mute);font-size:14px;margin:.2em 0 1em}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-bottom:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:22px}
+.bar{display:grid;grid-template-columns:minmax(0,9.5em) 1fr 9.5em;gap:10px;align-items:center;font-size:14px;margin:7px 0}
+.bar .t{height:16px;background:var(--line);border-radius:4px;overflow:hidden}.bar .t i{display:block;height:100%}
+.bar .v{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:5.5em}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.flag{color:#fff;background:var(--blaze);border-radius:4px;padding:1px 7px;font-size:12px;font-weight:600;white-space:nowrap}
+.bad{color:var(--blaze);font-weight:600}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.filters button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--blaze);outline-offset:2px}
+ol.fix{padding-left:1.2em;max-width:72ch}ol.fix li{margin-bottom:.8em}
+a{color:inherit}details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<header class="band">
+  <svg class="topo" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true" id="topo"></svg>
+  <div class="wrap">
+    <h1 id="title">Late pack shipments are the biggest leak in this inventory</h1>
+    <p class="lede" id="lede"></p>
+    <div class="kpis" id="kpis"></div>
+  </div>
+</header>
+
+<main class="band"><div class="wrap">
+  <section class="card">
+    <h2>Packs peak in summer, exactly when they run out</h2>
+    <p class="note">Monthly revenue by category, Dec 2024 to Nov 2026. Dips inside a peak season are stockouts, not weak demand.</p>
+    <div class="legend" id="legend"></div>
+    <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Stacked bar chart of monthly revenue by category"></svg></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Where sales were lost</h2>
+      <p class="note">Estimated revenue lost on stockout days, top 10 SKUs.</p>
+      <div id="lost"></div>
+    </section>
+    <section class="card">
+      <h2>One supplier misses its own quote</h2>
+      <p class="note">Received purchase orders. On time means received by the promised date.</p>
+      <table class="stack"><thead><tr><th>Supplier</th><th class="n">Quoted days</th><th class="n">Actual days</th><th class="n">On time</th><th class="n">Worst late</th></tr></thead><tbody id="sup"></tbody></table>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Reorder points rebuilt on real lead times</h2>
+    <p class="note">Old rule: average demand x (quoted lead time + 7 days). New: demand x actual lead time + safety stock for a 95% service level. Flagged rows should be ordered now, counting stock already on order.</p>
+    <div class="filters" id="filters"></div>
+    <div class="scroll"><table><thead><tr><th>SKU</th><th>Product</th><th>ABC</th><th class="n">On hand</th><th class="n">On order</th><th class="n">Units/day</th><th class="n">Old ROP</th><th class="n">New ROP</th><th class="n">Weeks left</th><th></th></tr></thead><tbody id="rop"></tbody></table></div>
+  </section>
+
+  <section class="card">
+    <h2>What to do this quarter</h2>
+    <ol class="fix" id="fix"></ol>
+  </section>
+
+  <footer>
+    <p>Built with Python (pandas), SQL (SQLite) and plain HTML/SVG by Anthony Granados. The brand and its numbers are simulated with a fixed seed so every result can be reproduced; the methods are the ones used on real ERP and WMS data.
+    <a href="https://github.com/anthony99-netizen/outdoor-inventory-analytics">Code and SQL on GitHub</a>.</p>
+  </footer>
+</div></main>
+
+<script>
+{
+const D = /*DATA*/null;
+const K = D.kpi, $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd = n => '$' + Math.round(n).toLocaleString('en-US');
+const k = n => '$' + (n >= 1e6 ? (n/1e6).toFixed(2) + 'M' : Math.round(n/1e3) + 'K');
+const cats = ['Packs','Bags','Apparel','Accessories'], col = c => `var(--c${cats.indexOf(c)})`;
+const abcOf = Object.fromEntries(D.abc.map(r => [r.sku, r.abc_class]));
+const packShare = K.packs_lost / K.lost_revenue;
+
+$('title').textContent = `Late pack shipments cost an estimated ${k(K.packs_lost)} in lost sales`;
+$('lede').textContent = `Two years of sales, stock and purchase orders for a ${K.skus}-SKU outdoor brand. Stockouts cost about ${k(K.lost_revenue)} (${(K.lost_revenue/K.revenue*100).toFixed(1)}% of revenue), and ${Math.round(packShare*100)}% of that is packs from one supplier whose real lead time runs ${Math.round(K.worst_actual - K.worst_quoted)} days past its quote.`;
+$('kpis').innerHTML = [
+  [k(K.revenue), 'revenue, 24 months'],
+  [k(K.lost_revenue), 'estimated lost to stockouts', 1],
+  [K.worst_on_time.toFixed(0) + '%', `on time from ${esc(K.worst_supplier)}`, 1],
+  [K.reorder_now, `SKUs to reorder now, of ${K.skus}`],
+].map(([b, s, hot]) => `<div class="kpi${hot ? ' hot' : ''}"><b>${b}</b><span>${s}</span></div>`).join('');
+
+// contour lines for the header
+$('topo').innerHTML = Array.from({length: 14}, (_, i) => {
+  const r = 40 + i * 34;
+  return `<ellipse cx="930" cy="250" rx="${r * 1.5}" ry="${r}" fill="none" stroke="#f4f1ea" stroke-width="1.5" transform="rotate(${-12 + i} 930 250)"/>`;
+}).join('');
+
+$('legend').innerHTML = cats.map(c => `<span><i style="background:${col(c)}"></i>${c}</span>`).join('');
+const months = [...new Set(D.monthly_revenue.map(r => r.month))];
+const byM = months.map(m => Object.fromEntries(D.monthly_revenue.filter(r => r.month === m).map(r => [r.category, r.revenue])));
+const svg = $('chart');
+const draw = () => {
+  const W = svg.clientWidth, H = svg.clientHeight, small = W < 520;
+  const pl = small ? 34 : 50, pb = 26, pt = 8, iw = W - pl - 6, ih = H - pb - pt;
+  const max = Math.max(...byM.map(o => cats.reduce((a, c) => a + (o[c] || 0), 0)));
+  const step = Math.ceil(max / 4 / 25000) * 25000, top = step * 4, bw = iw / months.length;
+  let s = '';
+  for (let v = 0; v <= top; v += step) {
+    const y = pt + ih - v / top * ih;
+    s += `<line x1="${pl}" x2="${W - 6}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pl - 6}" y="${y + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${v ? Math.round(v/1000) + 'K' : '0'}</text>`;
+  }
+  byM.forEach((o, i) => {
+    let y = pt + ih;
+    cats.forEach(c => {
+      const h = (o[c] || 0) / top * ih; y -= h;
+      s += `<rect x="${pl + i * bw + bw * .12}" y="${y}" width="${bw * .76}" height="${h}" fill="${col(c)}"><title>${months[i]} ${c}: ${usd(o[c] || 0)}</title></rect>`;
+    });
+    const [yr, mo] = months[i].split('-');
+    if (mo === '01' || mo === '07' || (!small && mo === '04') || (!small && mo === '10'))
+      s += `<text x="${pl + i * bw + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mute)">${['','Jan','','','Apr','','','Jul','','','Oct'][+mo]}${mo === '01' ? ' ' + yr.slice(2) : ''}</text>`;
+  });
+  svg.innerHTML = s;
+};
+const ro = new ResizeObserver(draw); ro.observe(svg);
+
+const lost = D.stockouts.slice(0, 10), lmax = lost[0].lost_revenue;
+$('lost').innerHTML = lost.map(r => `<div class="bar"><span title="${esc(r.sku)}">${esc(r.product)}</span><span class="t"><i style="width:${r.lost_revenue / lmax * 100}%;background:${col(r.category)}"></i></span><span class="v">${usd(r.lost_revenue)} · ${r.stockout_days}d</span></div>`).join('');
+
+$('sup').innerHTML = D.supplier_performance.map(r => `<tr><td>${esc(r.supplier)}<br><span class="note">${esc(r.country)}</span></td><td class="n">${r.quoted_lead_days}</td><td class="n${r.actual_lead_days > r.quoted_lead_days ? ' bad' : ''}">${r.actual_lead_days}</td><td class="n${r.on_time_pct < 80 ? ' bad' : ''}">${r.on_time_pct}%</td><td class="n">${r.worst_days_late > 0 ? r.worst_days_late + 'd' : 'never'}</td></tr>`).join('');
+
+let cat = 'All';
+const renderRop = () => {
+  const rows = D.reorder.filter(r => cat === 'All' || r.category === cat).sort((a, b) => (b.reorder_now - a.reorder_now) || (a.weeks_of_supply - b.weeks_of_supply));
+  $('rop').innerHTML = rows.map(r => `<tr><td>${esc(r.sku)}</td><td>${esc(r.product)}</td><td>${esc(abcOf[r.sku] || '')}</td><td class="n">${r.on_hand}</td><td class="n">${r.on_order}</td><td class="n">${r.avg_daily}</td><td class="n">${r.old_rop}</td><td class="n${r.new_rop > r.old_rop * 1.15 ? ' bad' : ''}">${r.new_rop}</td><td class="n">${r.weeks_of_supply ?? ''}</td><td>${r.reorder_now ? '<span class="flag">Order now</span>' : ''}</td></tr>`).join('');
+  for (const b of $('filters').children) b.setAttribute('aria-pressed', b.dataset.c === cat);
+};
+$('filters').innerHTML = ['All', ...cats].map(c => `<button type="button" data-c="${c}">${c}</button>`).join('');
+$('filters').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cat = b.dataset.c; renderRop(); } });
+renderRop();
+
+const packs = D.reorder.filter(r => r.category === 'Packs');
+const lift = packs.reduce((a, r) => a + r.new_rop, 0) / packs.reduce((a, r) => a + r.old_rop, 0) - 1;
+$('fix').innerHTML = [
+  `<b>Plan packs on the real lead time.</b> ${esc(K.worst_supplier)} quotes ${K.worst_quoted} days and delivers in ${Math.round(K.worst_actual)} days. Raising pack reorder points by ${Math.round(lift * 100)}% (table above) covers the gap plus normal swings.`,
+  `<b>Put the supplier on a scorecard.</b> Share the ${K.worst_on_time.toFixed(0)}% on-time rate, ask for a corrective plan, and quote a second source for the top pack SKUs so one factory can't empty the summer shelf.`,
+  `<b>Protect the A items first.</b> ${K.a_skus} of ${K.skus} SKUs drive 80% of revenue. Review their stock weekly; let C items run leaner to fund the extra pack inventory.`,
+  `<b>Order the ${K.reorder_now} flagged SKUs now</b> so stock lands before the spring ramp.`,
+].map(t => `<li>${t}</li>`).join('');
+}
+</script>
+</body>
+</html>
