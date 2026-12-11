@@ -1,1 +1,4 @@
 __pycache__/
+# Power BI Desktop writes these locally; they are not part of the project
+**/.pbi/localSettings.json
+**/.pbi/cache.abf

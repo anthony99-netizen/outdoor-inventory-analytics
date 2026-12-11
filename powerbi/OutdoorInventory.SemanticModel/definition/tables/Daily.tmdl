@@ -1,0 +1,97 @@
+table Daily
+	lineageTag: 68f92693-e911-90d9-33de-09905c4bd48b
+
+	measure 'Revenue' = SUMX(Daily, Daily[units] * RELATED(Products[price]))
+		formatString: \$#,0
+		lineageTag: 7d73ffd8-08f7-f812-f36f-8f5eef39f6bc
+
+	measure 'Units Sold' = SUM(Daily[units])
+		formatString: #,0
+		lineageTag: 44ba01ef-8242-9a91-b395-a50c6f1cdf13
+
+	measure 'Stockout Days' = CALCULATE(COUNTROWS(Daily), Daily[on_hand] = 0)
+		formatString: #,0
+		lineageTag: af9ce953-5669-afe9-9d11-f01f47faa347
+
+	measure 'Lost Revenue' = ```
+			-- Same estimate as analysis.sql: for each SKU,
+			-- days at zero stock x average units per day on in-stock days x price.
+			SUMX(
+			    VALUES(Products[sku]),
+			    VAR StockoutDays = [Stockout Days]
+			    VAR AvgUnitsInStock = CALCULATE(DIVIDE(SUM(Daily[units]), COUNTROWS(Daily)), Daily[on_hand] > 0)
+			    VAR Price = CALCULATE(MAX(Products[price]))
+			    RETURN StockoutDays * AvgUnitsInStock * Price
+			)
+			```
+		formatString: \$#,0
+		lineageTag: b3d6e1d9-366b-78d9-90a3-012020753e0e
+
+	column date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 8a04803f-ccf8-27fe-dde6-965e4e7b7949
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column sku
+		dataType: string
+		lineageTag: c109803e-b8cf-54d0-1488-199b348d61f4
+		summarizeBy: none
+		sourceColumn: sku
+
+		annotation SummarizationSetBy = User
+
+	column on_hand
+		dataType: int64
+		formatString: #,0
+		lineageTag: c4f0af6f-1d01-456a-98bf-8bbb8d517d34
+		summarizeBy: none
+		sourceColumn: on_hand
+
+		annotation SummarizationSetBy = User
+
+	column units
+		dataType: int64
+		formatString: #,0
+		lineageTag: e1613da0-0af2-4bde-e23d-f3cab6f6e41a
+		summarizeBy: sum
+		sourceColumn: units
+
+		annotation SummarizationSetBy = User
+
+	column month
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 7b5a3538-fcb0-4075-8793-735bb08cfe5b
+		summarizeBy: none
+		sourceColumn: month
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition Daily = m
+		mode: import
+		source =
+				let
+				    InventorySource = Csv.Document(Web.Contents(BaseUrl & "data/inventory_daily.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    InventoryHeaders = Table.PromoteHeaders(InventorySource, [PromoteAllScalars=true]),
+				    InventoryTyped = Table.TransformColumnTypes(InventoryHeaders, {{"date", type date}, {"sku", type text}, {"on_hand", Int64.Type}}, "en-US"),
+				    SalesSource = Csv.Document(Web.Contents(BaseUrl & "data/sales.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    SalesHeaders = Table.PromoteHeaders(SalesSource, [PromoteAllScalars=true]),
+				    SalesTyped = Table.TransformColumnTypes(SalesHeaders, {{"date", type date}, {"sku", type text}, {"units", Int64.Type}}, "en-US"),
+				    // One row per SKU per day: stock at end of day plus units sold that day (0 when nothing sold)
+				    Merged = Table.NestedJoin(InventoryTyped, {"date", "sku"}, SalesTyped, {"date", "sku"}, "Sold", JoinKind.LeftOuter),
+				    Expanded = Table.ExpandTableColumn(Merged, "Sold", {"units"}, {"units"}),
+				    NoBlanks = Table.ReplaceValue(Expanded, null, 0, Replacer.ReplaceValue, {"units"}),
+				    Typed = Table.TransformColumnTypes(NoBlanks, {{"units", Int64.Type}}),
+				    AddMonth = Table.AddColumn(Typed, "month", each Date.StartOfMonth([date]), type date)
+				in
+				    AddMonth
+
+	annotation PBI_ResultType = Table

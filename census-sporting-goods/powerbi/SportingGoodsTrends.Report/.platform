@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "SportingGoodsTrends"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "7bbc1dfe-bb31-c955-08e6-a1bf5b400962"
+  }
+}

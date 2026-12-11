@@ -2,7 +2,9 @@
 
 **Finding:** a 25-SKU outdoor brand lost an estimated **$301K in sales (9.7% of revenue)** to stockouts over two years, and **85% of it ($254K) was packs** from one supplier that delivers in 88 days against a 75-day quote (17% on time). Rebuilding reorder points on actual lead times raises pack reorder points by about 38% and flags 4 SKUs to order now.
 
-**[Live dashboard](https://anthony99-netizen.github.io/outdoor-inventory-analytics/)** · Python (pandas) · SQL (SQLite) · HTML/SVG
+**[Live dashboard](https://anthony99-netizen.github.io/outdoor-inventory-analytics/)** · Python (pandas) · SQL (SQLite) · Power BI · HTML/SVG
+
+**Also in this repo:** [US sporting goods store sales](census-sporting-goods/), the same SQL + Power BI workflow on real US Census data.
 
 ![dashboard](docs/screenshot.png)
 
@@ -14,7 +16,8 @@
    - *ABC analysis:* which SKUs make up 80% / 15% / 5% of revenue (window functions).
    - *Stockouts:* days at zero stock per SKU and the revenue lost on those days.
    - *Supplier performance:* quoted vs actual lead time, on-time rate, worst miss.
-3. **`analyze.py`** loads the CSVs into SQLite, runs the SQL, computes a new reorder point per SKU, runs self-checks, and writes the dashboard to `docs/index.html`.
+3. **`analyze.py`** loads the CSVs into SQLite, runs the SQL, computes a new reorder point per SKU, runs self-checks, writes the dashboard to `docs/index.html`, and saves the reorder plan to `data/reorder_plan.csv`.
+4. **`powerbi/OutdoorInventory.pbip`** is the same analysis as a Power BI report: an Inventory overview page (revenue, lost sales, supplier performance) and a Reorder plan page, with a Category slicer. Open it in Power BI Desktop and click **Refresh**; it loads the CSVs from this GitHub repo.
 
 ## The reorder point math
 

@@ -1,0 +1,130 @@
+table PurchaseOrders
+	lineageTag: 7e05b520-5d86-b1fb-f87a-b6de0f8c4836
+
+	measure 'POs Received' = COUNT(PurchaseOrders[lead_days])
+		formatString: 0
+		lineageTag: 101a5b74-e131-7ef6-1745-2336c077b59a
+
+	measure 'Avg Actual Lead Days' = AVERAGE(PurchaseOrders[lead_days])
+		formatString: 0.0
+		lineageTag: 940a539e-82bf-f80f-c726-6e986ef7571c
+
+	measure 'On-Time Rate' = DIVIDE(CALCULATE(COUNTROWS(PurchaseOrders), PurchaseOrders[on_time] = TRUE()), [POs Received])
+		formatString: 0.0%
+		lineageTag: 7c423d84-4286-67ec-63b4-08d25dbcd612
+
+	measure 'Worst Days Late' = MAX(PurchaseOrders[days_late])
+		formatString: 0
+		lineageTag: 0e72aeba-5e18-5ec3-ad3d-61fb8b5f6e19
+
+	measure 'Worst Supplier On-Time Rate' = MINX(VALUES(Suppliers[supplier]), [On-Time Rate])
+		formatString: 0.0%
+		lineageTag: fab1fc07-3ef6-3f14-6ea6-7643a900d5d3
+
+	column po_id
+		dataType: string
+		lineageTag: 092d0ce5-1177-a542-1e1d-0dd5d9f1b92f
+		summarizeBy: none
+		sourceColumn: po_id
+
+		annotation SummarizationSetBy = User
+
+	column sku
+		dataType: string
+		lineageTag: c012a3f7-6aa2-ded8-abb2-d7f40c41dea6
+		summarizeBy: none
+		sourceColumn: sku
+
+		annotation SummarizationSetBy = User
+
+	column supplier_id
+		dataType: string
+		lineageTag: a4f24486-d475-a230-d35d-bbaa04e8ee72
+		summarizeBy: none
+		sourceColumn: supplier_id
+
+		annotation SummarizationSetBy = User
+
+	column order_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: b979f8ee-31fc-86d1-3386-6dd0488cd101
+		summarizeBy: none
+		sourceColumn: order_date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column qty
+		dataType: int64
+		formatString: #,0
+		lineageTag: 2dd21c02-6658-f304-f25f-016e26987c7f
+		summarizeBy: sum
+		sourceColumn: qty
+
+		annotation SummarizationSetBy = User
+
+	column promised_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 81eb7e82-772e-bcae-fd3c-2abc6a7a6053
+		summarizeBy: none
+		sourceColumn: promised_date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column received_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 6fa2145d-e7bb-5ae6-d918-30e1e60bf057
+		summarizeBy: none
+		sourceColumn: received_date
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column lead_days
+		dataType: int64
+		formatString: 0
+		lineageTag: e2e5ae2c-45ab-d63a-de4e-7e3074399504
+		summarizeBy: none
+		sourceColumn: lead_days
+
+		annotation SummarizationSetBy = User
+
+	column days_late
+		dataType: int64
+		formatString: 0
+		lineageTag: c4b9551a-544a-a530-086c-20d17e9f5749
+		summarizeBy: none
+		sourceColumn: days_late
+
+		annotation SummarizationSetBy = User
+
+	column on_time
+		dataType: boolean
+		lineageTag: def9bba5-5595-7a4c-a845-3b9edbb077e5
+		summarizeBy: none
+		sourceColumn: on_time
+
+		annotation SummarizationSetBy = User
+
+	partition PurchaseOrders = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(BaseUrl & "data/purchase_orders.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"po_id", type text}, {"sku", type text}, {"supplier_id", type text}, {"order_date", type date}, {"qty", Int64.Type}, {"promised_date", type date}, {"received_date", type date}}, "en-US"),
+				    // Lead time and lateness only exist once a PO has arrived
+				    AddLead = Table.AddColumn(Typed, "lead_days", each if [received_date] = null then null else Duration.Days([received_date] - [order_date]), Int64.Type),
+				    AddLate = Table.AddColumn(AddLead, "days_late", each if [received_date] = null then null else Duration.Days([received_date] - [promised_date]), Int64.Type),
+				    AddOnTime = Table.AddColumn(AddLate, "on_time", each if [received_date] = null then null else [received_date] <= [promised_date], type logical)
+				in
+				    AddOnTime
+
+	annotation PBI_ResultType = Table
