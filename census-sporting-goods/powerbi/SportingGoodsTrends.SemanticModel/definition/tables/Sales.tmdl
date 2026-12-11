@@ -1,0 +1,145 @@
+table Sales
+	lineageTag: 0c41c29d-7e7f-b3bc-e537-e067b0c37d63
+
+	measure 'Total Sales' = SUM(Sales[SalesMillions])
+		formatString: #,0
+		lineageTag: 3b1b6a37-0ebd-643f-1793-7bacb9962a34
+
+	measure 'Full-Year Sales' = CALCULATE([Total Sales], KEEPFILTERS(Sales[Full Year] = TRUE()))
+		formatString: #,0
+		lineageTag: fe117835-a72f-0ecf-ef35-ae9f7779fef3
+
+	measure 'Sales Last 12 Months' = ```
+			-- Sum of the 12 months ending at the latest month in view. Blank until 12 months exist.
+			VAR LastMonth = MAX(Sales[Month])
+			VAR Window =
+			    CALCULATETABLE(Sales, REMOVEFILTERS(Sales), Sales[Month] > EDATE(LastMonth, -12), Sales[Month] <= LastMonth)
+			RETURN
+			    IF(COUNTROWS(Window) = 12, SUMX(Window, Sales[SalesMillions]))
+			```
+		formatString: #,0
+		lineageTag: df316f67-abfb-e502-bf22-f04c8992e818
+
+	measure 'Growth vs Prior Year' = ```
+			-- Sales vs the SAME months one year earlier, so a partial year compares fairly.
+			VAR Yr = MAX(Sales[Year])
+			VAR MonthsInView = VALUES(Sales[MonthNumber])
+			VAR ThisYear = [Total Sales]
+			VAR LastYear =
+			    CALCULATE([Total Sales], REMOVEFILTERS(Sales), Sales[Year] = Yr - 1, MonthsInView)
+			RETURN
+			    IF(HASONEVALUE(Sales[Year]) && NOT ISBLANK(LastYear), DIVIDE(ThisYear, LastYear) - 1)
+			```
+		formatString: 0.0%
+		lineageTag: fc7d6bdb-2108-402c-67dc-9233947568ba
+
+	measure 'YTD Growth' = ```
+			-- This year so far vs the same months last year, always from the latest month in the data.
+			VAR LastMonth = CALCULATE(MAX(Sales[Month]), REMOVEFILTERS(Sales))
+			VAR Yr = YEAR(LastMonth)
+			VAR Mo = MONTH(LastMonth)
+			VAR ThisYear = CALCULATE([Total Sales], REMOVEFILTERS(Sales), Sales[Year] = Yr, Sales[MonthNumber] <= Mo)
+			VAR LastYear = CALCULATE([Total Sales], REMOVEFILTERS(Sales), Sales[Year] = Yr - 1, Sales[MonthNumber] <= Mo)
+			RETURN
+			    DIVIDE(ThisYear, LastYear) - 1
+			```
+		formatString: 0.0%
+		lineageTag: 62cbe3be-086a-c42d-469e-b96cffb8c308
+
+	measure 'Last Full Year vs 2019' = ```
+			-- How much bigger the latest complete year is than 2019, the last year before the pandemic boom.
+			VAR LastFullYear = CALCULATE(MAX(Sales[Year]), REMOVEFILTERS(Sales), Sales[Full Year] = TRUE())
+			VAR Latest = CALCULATE([Total Sales], REMOVEFILTERS(Sales), Sales[Year] = LastFullYear)
+			VAR Base2019 = CALCULATE([Total Sales], REMOVEFILTERS(Sales), Sales[Year] = 2019)
+			RETURN
+			    DIVIDE(Latest, Base2019) - 1
+			```
+		formatString: 0.0%
+		lineageTag: f8f071b5-f497-7cac-d538-4b708c9fec49
+
+	measure 'Data Through' = FORMAT(CALCULATE(MAX(Sales[Month]), REMOVEFILTERS(Sales)), "mmm yyyy")
+		lineageTag: 3d5ca6b9-3338-cecd-d8b8-02e8c0bb1005
+
+	measure 'Seasonal Index' = ```
+			-- For each full year: this month's sales / that year's average month. Then average across years.
+			-- 1.00 = an average month. Dividing by the same year's average takes long-term growth out.
+			AVERAGEX(
+			    CALCULATETABLE(VALUES(Sales[Year]), Sales[Full Year] = TRUE()),
+			    DIVIDE(
+			        CALCULATE(SUM(Sales[SalesMillions])),
+			        CALCULATE(AVERAGE(Sales[SalesMillions]), REMOVEFILTERS(Sales[Month], Sales[MonthNumber], Sales[MonthName]))
+			    )
+			)
+			```
+		formatString: 0.00
+		lineageTag: 1f9923a2-ac44-2a8b-03c8-0a841694d42f
+
+	column Month
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 59005cf2-0a3e-7b95-022a-303e5b3e6237
+		summarizeBy: none
+		sourceColumn: Month
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column SalesMillions
+		dataType: int64
+		formatString: #,0
+		lineageTag: 58789901-c719-2ab1-f8e0-96e7c861ca78
+		summarizeBy: sum
+		sourceColumn: SalesMillions
+
+		annotation SummarizationSetBy = User
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: bb41e616-e2fe-a93e-3068-e1c6ee5959e1
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = User
+
+	column MonthNumber
+		dataType: int64
+		formatString: 0
+		lineageTag: 3660feef-3f22-7622-e272-8a14b731a3ad
+		summarizeBy: none
+		sourceColumn: MonthNumber
+
+		annotation SummarizationSetBy = User
+
+	column MonthName
+		dataType: string
+		lineageTag: 3607f80d-2719-b634-9a3d-40083f74884e
+		summarizeBy: none
+		sourceColumn: MonthName
+		sortByColumn: MonthNumber
+
+		annotation SummarizationSetBy = User
+
+	column 'Full Year' = CALCULATE(COUNTROWS(Sales), ALLEXCEPT(Sales, Sales[Year])) = 12
+		dataType: boolean
+		lineageTag: 216ec995-1e1e-78cf-0381-71c61ee6bb4d
+		summarizeBy: none
+
+		annotation SummarizationSetBy = User
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(BaseUrl & "census-sporting-goods/data/sporting_goods_monthly.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"month", type date}, {"sales_musd", Int64.Type}}, "en-US"),
+				    Renamed = Table.RenameColumns(Typed, {{"month", "Month"}, {"sales_musd", "SalesMillions"}}),
+				    AddYear = Table.AddColumn(Renamed, "Year", each Date.Year([Month]), Int64.Type),
+				    AddMonthNumber = Table.AddColumn(AddYear, "MonthNumber", each Date.Month([Month]), Int64.Type),
+				    AddMonthName = Table.AddColumn(AddMonthNumber, "MonthName", each Date.ToText([Month], [Format="MMM", Culture="en-US"]), type text)
+				in
+				    AddMonthName
+
+	annotation PBI_ResultType = Table

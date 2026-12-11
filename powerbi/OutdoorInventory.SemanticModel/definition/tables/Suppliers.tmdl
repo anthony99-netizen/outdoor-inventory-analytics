@@ -1,0 +1,47 @@
+table Suppliers
+	lineageTag: 42dd0579-e06e-4a9e-13a4-a6dae5b3c19b
+
+	column supplier_id
+		dataType: string
+		lineageTag: d9a82d5c-6896-c9f6-e862-9cb94813dbb3
+		summarizeBy: none
+		sourceColumn: supplier_id
+
+		annotation SummarizationSetBy = User
+
+	column supplier
+		dataType: string
+		lineageTag: 5f1d522b-6370-c159-3f18-697736e22064
+		summarizeBy: none
+		sourceColumn: supplier
+
+		annotation SummarizationSetBy = User
+
+	column country
+		dataType: string
+		lineageTag: 88d7be54-237d-2958-8c36-33d2ff1f37e5
+		summarizeBy: none
+		sourceColumn: country
+
+		annotation SummarizationSetBy = User
+
+	column quoted_lead_days
+		dataType: int64
+		formatString: 0
+		lineageTag: 5cecf276-ec43-3c7a-b2fd-ae375438cb45
+		summarizeBy: none
+		sourceColumn: quoted_lead_days
+
+		annotation SummarizationSetBy = User
+
+	partition Suppliers = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(BaseUrl & "data/suppliers.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"supplier_id", type text}, {"supplier", type text}, {"country", type text}, {"quoted_lead_days", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

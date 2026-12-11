@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "OutdoorInventory"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "2742671b-aba6-2ec7-a5ca-412a18505989"
+  }
+}

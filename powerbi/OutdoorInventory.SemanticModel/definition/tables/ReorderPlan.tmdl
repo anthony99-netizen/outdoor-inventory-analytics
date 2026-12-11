@@ -1,0 +1,138 @@
+table ReorderPlan
+	lineageTag: 70db0071-73a6-3cc6-64e8-ba978eaa9734
+
+	measure 'SKUs to Reorder' = CALCULATE(COUNTROWS(ReorderPlan), ReorderPlan[reorder_now] = TRUE())
+		formatString: 0
+		lineageTag: ae91ec1a-1025-0671-c142-22669c1fa4da
+
+	measure 'A-Class SKUs' = CALCULATE(COUNTROWS(ReorderPlan), ReorderPlan[abc_class] = "A")
+		formatString: 0
+		lineageTag: 63bea27f-c987-28c9-b8fa-30ddda31dfa7
+
+	measure 'Reorder Point Change' = DIVIDE(SUM(ReorderPlan[new_rop]), SUM(ReorderPlan[old_rop])) - 1
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: c8ef76b5-3060-0064-c617-a75425e186d6
+
+	column sku
+		dataType: string
+		lineageTag: 3fe82ca7-5219-a892-034b-4c074209958e
+		summarizeBy: none
+		sourceColumn: sku
+
+		annotation SummarizationSetBy = User
+
+	column product
+		dataType: string
+		lineageTag: db53926b-aaa0-978b-4e0b-8caee0f4135b
+		summarizeBy: none
+		sourceColumn: product
+
+		annotation SummarizationSetBy = User
+
+	column category
+		dataType: string
+		lineageTag: ed8d4faa-872a-7185-591d-60d7c768252f
+		summarizeBy: none
+		sourceColumn: category
+
+		annotation SummarizationSetBy = User
+
+	column supplier
+		dataType: string
+		lineageTag: fee3539c-8416-69e8-9470-eb30266eb3a5
+		summarizeBy: none
+		sourceColumn: supplier
+
+		annotation SummarizationSetBy = User
+
+	column on_hand
+		dataType: int64
+		formatString: #,0
+		lineageTag: 6fbe9c97-2140-9b56-c7a1-dd4c3f273add
+		summarizeBy: none
+		sourceColumn: on_hand
+
+		annotation SummarizationSetBy = User
+
+	column on_order
+		dataType: int64
+		formatString: #,0
+		lineageTag: 569aae6e-92b4-3862-a4ae-3c03a5aaeac0
+		summarizeBy: none
+		sourceColumn: on_order
+
+		annotation SummarizationSetBy = User
+
+	column avg_daily
+		dataType: double
+		formatString: 0.00
+		lineageTag: fc6990f1-effa-e181-db2e-25506832ff0b
+		summarizeBy: none
+		sourceColumn: avg_daily
+
+		annotation SummarizationSetBy = User
+
+	column old_rop
+		dataType: int64
+		formatString: #,0
+		lineageTag: ec7f1949-63fd-c751-10ce-d5f0b916f3dc
+		summarizeBy: none
+		sourceColumn: old_rop
+
+		annotation SummarizationSetBy = User
+
+	column new_rop
+		dataType: int64
+		formatString: #,0
+		lineageTag: b2c64075-bd75-1db2-600f-866efa3014b3
+		summarizeBy: none
+		sourceColumn: new_rop
+
+		annotation SummarizationSetBy = User
+
+	column safety_stock
+		dataType: int64
+		formatString: #,0
+		lineageTag: d1459619-9e34-c158-d9f4-6ae21c0d8ff1
+		summarizeBy: none
+		sourceColumn: safety_stock
+
+		annotation SummarizationSetBy = User
+
+	column weeks_of_supply
+		dataType: double
+		formatString: 0.0
+		lineageTag: ef6ba159-7926-55ef-7293-7f6c85f39f6b
+		summarizeBy: none
+		sourceColumn: weeks_of_supply
+
+		annotation SummarizationSetBy = User
+
+	column reorder_now
+		dataType: boolean
+		lineageTag: 45438f27-0959-8905-1c8f-4dbce32ec692
+		summarizeBy: none
+		sourceColumn: reorder_now
+
+		annotation SummarizationSetBy = User
+
+	column abc_class
+		dataType: string
+		lineageTag: 587dd78d-6096-bc95-dc76-5686781beb2d
+		summarizeBy: none
+		sourceColumn: abc_class
+
+		annotation SummarizationSetBy = User
+
+	partition ReorderPlan = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(BaseUrl & "data/reorder_plan.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"sku", type text}, {"product", type text}, {"category", type text}, {"supplier", type text}, {"on_hand", Int64.Type}, {"on_order", Int64.Type}, {"avg_daily", type number}, {"old_rop", Int64.Type}, {"new_rop", Int64.Type}, {"safety_stock", Int64.Type}, {"weeks_of_supply", type number}, {"reorder_now", type text}, {"abc_class", type text}}, "en-US"),
+				    Flag = Table.TransformColumns(Typed, {{"reorder_now", each _ = "True", type logical}})
+				in
+				    Flag
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,73 @@
+table Products
+	lineageTag: 56c8ad6d-da4e-9cb2-26dc-06fd191756d5
+
+	column sku
+		dataType: string
+		lineageTag: ac8046e6-fb05-696e-60ab-eabb643220d0
+		summarizeBy: none
+		sourceColumn: sku
+
+		annotation SummarizationSetBy = User
+
+	column product
+		dataType: string
+		lineageTag: dd093514-176b-540d-407f-35343c081de6
+		summarizeBy: none
+		sourceColumn: product
+
+		annotation SummarizationSetBy = User
+
+	column category
+		dataType: string
+		lineageTag: a3a63cef-e5f9-f27e-628d-58ed04492a3b
+		summarizeBy: none
+		sourceColumn: category
+
+		annotation SummarizationSetBy = User
+
+	column supplier_id
+		dataType: string
+		lineageTag: 6b185148-dd7e-e4ac-40f2-033c32608c77
+		summarizeBy: none
+		sourceColumn: supplier_id
+
+		annotation SummarizationSetBy = User
+
+	column price
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: 29e196ef-42a0-7e02-f9e2-ee130cbe1083
+		summarizeBy: none
+		sourceColumn: price
+
+		annotation SummarizationSetBy = User
+
+	column unit_cost
+		dataType: double
+		formatString: \$#,0.00
+		lineageTag: 589c0625-f3ce-e838-a02a-1443befae41a
+		summarizeBy: none
+		sourceColumn: unit_cost
+
+		annotation SummarizationSetBy = User
+
+	column on_hand
+		dataType: int64
+		formatString: #,0
+		lineageTag: 83a7d07f-0c51-72dc-255f-b0fa9fbb1010
+		summarizeBy: none
+		sourceColumn: on_hand
+
+		annotation SummarizationSetBy = User
+
+	partition Products = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(BaseUrl & "data/products.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    Typed = Table.TransformColumnTypes(Headers, {{"sku", type text}, {"product", type text}, {"category", type text}, {"supplier_id", type text}, {"price", type number}, {"unit_cost", type number}, {"on_hand", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,217 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.5.0/schema.json",
+  "name": "4fa221a8ef7373e1c5ed",
+  "position": {
+    "x": 24,
+    "y": 222,
+    "z": 6000,
+    "height": 486,
+    "width": 1232,
+    "tabOrder": 6000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "product"
+                }
+              },
+              "queryRef": "ReorderPlan.product",
+              "nativeQueryRef": "product"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "category"
+                }
+              },
+              "queryRef": "ReorderPlan.category",
+              "nativeQueryRef": "category"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "supplier"
+                }
+              },
+              "queryRef": "ReorderPlan.supplier",
+              "nativeQueryRef": "supplier"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "abc_class"
+                }
+              },
+              "queryRef": "ReorderPlan.abc_class",
+              "nativeQueryRef": "abc_class"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "on_hand"
+                }
+              },
+              "queryRef": "ReorderPlan.on_hand",
+              "nativeQueryRef": "on_hand"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "on_order"
+                }
+              },
+              "queryRef": "ReorderPlan.on_order",
+              "nativeQueryRef": "on_order"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "avg_daily"
+                }
+              },
+              "queryRef": "ReorderPlan.avg_daily",
+              "nativeQueryRef": "avg_daily"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "old_rop"
+                }
+              },
+              "queryRef": "ReorderPlan.old_rop",
+              "nativeQueryRef": "old_rop"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "new_rop"
+                }
+              },
+              "queryRef": "ReorderPlan.new_rop",
+              "nativeQueryRef": "new_rop"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "safety_stock"
+                }
+              },
+              "queryRef": "ReorderPlan.safety_stock",
+              "nativeQueryRef": "safety_stock"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "reorder_now"
+                }
+              },
+              "queryRef": "ReorderPlan.reorder_now",
+              "nativeQueryRef": "reorder_now"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "ReorderPlan"
+                  }
+                },
+                "Property": "new_rop"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Reorder plan by SKU'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}
