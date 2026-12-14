@@ -67,6 +67,9 @@ kpi = dict(
 )
 data = dict(kpi=kpi, **{k: v.to_dict("records") for k, v in q.items()}, reorder=rop.to_dict("records"))
 
+# Power BI reads this file for its Reorder plan page (powerbi/ folder).
+rop.merge(abc[["sku", "abc_class"]], on="sku").to_csv(ROOT / "data" / "reorder_plan.csv", index=False)
+
 (ROOT / "docs").mkdir(exist_ok=True)
 html = (ROOT / "dashboard_template.html").read_text().replace("/*DATA*/null", json.dumps(data))
 (ROOT / "docs" / "index.html").write_text(html)

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "OutdoorInventory"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "b43cfb85-6670-7ff5-c987-bf4e02a7bc80"
+  }
+}

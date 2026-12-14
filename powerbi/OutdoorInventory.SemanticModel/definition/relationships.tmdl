@@ -1,0 +1,16 @@
+relationship e8f5126e-48a8-40eb-08f1-de643a25ba4c
+	fromColumn: Daily.sku
+	toColumn: Products.sku
+
+relationship abd770c9-a91b-5bf6-0ab5-4f956b997f11
+	fromColumn: Products.supplier_id
+	toColumn: Suppliers.supplier_id
+
+relationship 5f8cafbe-777d-9c36-8c36-97e4c4f4bb50
+	fromColumn: PurchaseOrders.supplier_id
+	toColumn: Suppliers.supplier_id
+
+relationship a7600bf3-f659-07a4-6475-cd500dee89d8
+	fromColumn: ReorderPlan.sku
+	toColumn: Products.sku
+
