@@ -1,6 +1,6 @@
 # Outdoor Inventory Analytics
 
-**Finding:** a 25-SKU outdoor brand lost an estimated **$301K in sales (9.7% of revenue)** to stockouts over two years, and **85% of it ($254K) was packs** from one supplier that delivers in 88 days against a 75-day quote (17% on time). Rebuilding reorder points on actual lead times raises pack reorder points by about 38% and flags 4 SKUs to order now.
+**Finding:** a 25-SKU outdoor brand lost an estimated **$301K in sales (9.7% of revenue)** to stockouts over two years, and **85% of it ($254K) was packs** from one supplier that delivers in 88 days against a 75-day quote (17% on time). Rebuilding reorder points on actual lead times raises pack reorder points by about 38% and flags 4 SKUs to order now. A weekly demand forecast that corrects for stockouts plans with **12.9% error vs 28.9%** for a simple moving average.
 
 **[Live dashboard](https://anthony99-netizen.github.io/outdoor-inventory-analytics/)** · Python (pandas) · SQL (SQLite) · Power BI · HTML/SVG
 
@@ -17,7 +17,8 @@
    - *Stockouts:* days at zero stock per SKU and the revenue lost on those days.
    - *Supplier performance:* quoted vs actual lead time, on-time rate, worst miss.
 3. **`analyze.py`** loads the CSVs into SQLite, runs the SQL, computes a new reorder point per SKU, runs self-checks, writes the dashboard to `docs/index.html`, and saves the reorder plan to `data/reorder_plan.csv`.
-4. **`powerbi/OutdoorInventory.pbip`** is the same analysis as a Power BI report: an Inventory overview page (revenue, lost sales, supplier performance) and a Reorder plan page, with a Category slicer. Open it in Power BI Desktop and click **Refresh**; it loads the CSVs from this GitHub repo.
+4. **Demand forecast** (in `analyze.py`): sales stop at zero stock, so it first rebuilds true demand (stockout days get the SKU's in-stock average for that month: +6.6% demand the sales data hides). Then weekly demand by category = same week last year x recent growth. It is scored on 13 held-out weeks with WAPE (12.9%, vs 28.9% for a 4-week moving average), run 13 weeks ahead, and compared to stock on hand + on order as weeks of cover. Output: `data/demand_forecast.csv`.
+5. **`powerbi/OutdoorInventory.pbip`** is the same analysis as a Power BI report: an Inventory overview page (revenue, lost sales, supplier performance) and a Reorder plan page, with a Category slicer. Open it in Power BI Desktop and click **Refresh**; it loads the CSVs from this GitHub repo.
 
 ## The reorder point math
 

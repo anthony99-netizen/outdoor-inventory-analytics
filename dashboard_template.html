@@ -50,6 +50,13 @@ ol.fix{padding-left:1.2em;max-width:72ch}ol.fix li{margin-bottom:.8em}
 a{color:inherit}details{margin-top:14px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 footer{color:var(--mute);font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:4px 0 16px}
+.tile{border:1px solid var(--line);border-radius:8px;padding:10px 14px}.tile b{display:block;font:800 26px/1.15 Archivo,sans-serif}.tile span{color:var(--mute);font-size:13px}
+.legend i.ln{width:14px;height:4px;border-radius:2px;vertical-align:3px}.legend i.dash{background:repeating-linear-gradient(90deg,var(--mute) 0 4px,transparent 4px 7px)!important}
+.fig.line{height:320px}.fig.line>svg{overflow:visible}
+.tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 18px #0003;z-index:9;display:none;max-width:260px}
+.tip i{display:inline-block;width:10px;height:3px;margin-right:6px;vertical-align:3px}
+
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
 <body>
@@ -68,6 +75,18 @@ footer{color:var(--mute);font-size:14px}
     <p class="note">Monthly revenue by category, Dec 2024 to Nov 2026. Dips inside a peak season are stockouts, not weak demand.</p>
     <div class="legend" id="legend"></div>
     <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Stacked bar chart of monthly revenue by category"></svg></div>
+  </section>
+
+
+  <section class="card">
+    <h2 id="h-fc"></h2>
+    <p class="note">Weekly units by category. Sales stop when a SKU is out of stock, so "demand" adds back what stockout days would have sold. The forecast (same week last year x recent growth) was scored on the 13 weeks it never saw, then run 13 weeks ahead.</p>
+    <div class="tiles" id="fc-tiles"></div>
+    <div class="filters" id="fc-f" role="group" aria-label="Category"></div>
+    <div class="legend" id="lg-fc"></div>
+    <div class="fig line" id="f-fc"></div>
+    <h3 style="margin-top:18px">Stock cover for the next 13 weeks</h3>
+    <div class="scroll"><table><thead><tr><th>Category</th><th class="n">On hand</th><th class="n">On order</th><th class="n">Forecast, 13 weeks</th><th class="n">Weeks of cover</th></tr></thead><tbody id="cover"></tbody></table></div>
   </section>
 
   <div class="grid2">
@@ -100,6 +119,7 @@ footer{color:var(--mute);font-size:14px}
     <a href="https://github.com/anthony99-netizen/outdoor-inventory-analytics">Code and SQL on GitHub</a>.</p>
   </footer>
 </div></main>
+<div class="tip" id="tip" role="status"></div>
 
 <script>
 {
@@ -169,6 +189,65 @@ const renderRop = () => {
 $('filters').innerHTML = ['All', ...cats].map(c => `<button type="button" data-c="${c}">${c}</button>`).join('');
 $('filters').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { cat = b.dataset.c; renderRop(); } });
 renderRop();
+
+
+// ---------- demand forecast ----------
+const tip = $('tip');
+const showTip = (e, html) => { tip.innerHTML = html; tip.style.display = 'block'; const r = tip.getBoundingClientRect();
+  tip.style.left = Math.min(innerWidth - r.width - 8, e.clientX + 14) + 'px'; tip.style.top = Math.max(8, e.clientY - r.height - 12) + 'px'; };
+const hideTip = () => tip.style.display = 'none';
+const num = n => Math.round(n).toLocaleString('en-US'), pct = (n, d = 0) => (n * 100).toFixed(d) + '%';
+function lineChart(host, labels, series, o) {
+  host.innerHTML = '<svg role="img"></svg>';
+  const svg = host.firstChild; svg.setAttribute('aria-label', o.aria || '');
+  const draw = () => {
+    const W = host.clientWidth, H = host.clientHeight, pl = 46, pr = 10, pt = 10, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
+    const all = series.flatMap(s => s.values).filter(v => v != null);
+    const lo = o.min ?? 0, hiRaw = o.max ?? Math.max(...all, o.target ?? 0) * 1.08;
+    const step = niceStep((hiRaw - lo) / 4), hi = lo + Math.ceil((hiRaw - lo) / step) * step;
+    const x = i => pl + (labels.length < 2 ? iw / 2 : i / (labels.length - 1) * iw), y = v => pt + ih - (v - lo) / (hi - lo) * ih;
+    let s = '';
+    for (let v = lo; v <= hi + 1e-9; v += step) s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${o.fmt(v, true)}</text>`;
+    labels.forEach((l, i) => { const t = o.tick(i, iw); if (t) s += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(t)}</text>`; });
+    if (o.target != null) s += `<line x1="${pl}" x2="${W - pr}" y1="${y(o.target)}" y2="${y(o.target)}" stroke="var(--ink)" stroke-dasharray="2 4" opacity=".6"/><text x="${W - pr}" y="${y(o.target) - 6}" text-anchor="end" font-size="12" fill="var(--ink)">goal ${o.fmt(o.target)}</text>`;
+    series.forEach(se => {
+      let d = '', pen = false;
+      se.values.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1); pen = true; });
+      s += `<path d="${d}" fill="none" stroke="${se.color}" stroke-width="${se.width || 2}" stroke-linejoin="round" stroke-linecap="round"${se.dash ? ' stroke-dasharray="4 3"' : ''}/>`;
+    });
+    s += `<line id="xh" y1="${pt}" y2="${pt + ih}" stroke="var(--mute)" opacity="0"/><g id="dots"></g><rect x="${pl}" y="${pt}" width="${iw}" height="${ih}" fill="transparent"/>`;
+    svg.innerHTML = s;
+    const xh = svg.querySelector('#xh'), dots = svg.querySelector('#dots'), hit = svg.lastChild;
+    hit.onpointermove = e => {
+      const r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(labels.length - 1, Math.round((e.clientX - r.left - pl) / iw * (labels.length - 1))));
+      xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.setAttribute('opacity', 1);
+      dots.innerHTML = series.map(se => se.values[i] == null ? '' : `<circle cx="${x(i)}" cy="${y(se.values[i])}" r="4" fill="${se.color}" stroke="var(--card)" stroke-width="2"/>`).join('');
+      showTip(e, `<b>${esc(o.tipTitle ? o.tipTitle(i) : labels[i])}</b><br>` + series.map(se => se.values[i] == null ? '' : `<i style="background:${se.color}"></i>${esc(se.name)}: ${o.fmt(se.values[i])}`).filter(Boolean).join('<br>'));
+    };
+    hit.onpointerleave = () => { xh.setAttribute('opacity', 0); dots.innerHTML = ''; hideTip(); };
+  };
+  new ResizeObserver(draw).observe(host);
+}
+function niceStep(raw) { const p = 10 ** Math.floor(Math.log10(raw)), f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+const A = D.fc_acc, MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+$('h-fc').textContent = `A seasonal forecast cuts planning error from ${pct(A.baseline_wape)} to ${pct(A.model_wape)}`;
+$('fc-tiles').innerHTML = [[pct(A.model_wape, 1), 'forecast error (WAPE), 13 held-out weeks'], [pct(A.baseline_wape, 1), 'error of a 4-week average'], [`+${pct(A.hidden_demand, 1)}`, 'demand hidden by stockouts']]
+  .map(([b, t]) => `<div class="tile"><b>${b}</b><span>${t}</span></div>`).join('');
+$('lg-fc').innerHTML = [['Demand', 'var(--ink)'], ['Sold', 'var(--mute)', 1], ['Forecast', 'var(--c1)']].map(([n, c, d]) => `<span><i class="ln${d ? ' dash' : ''}" style="background:${c}"></i>${n}</span>`).join('');
+let fcCat = 'Packs';
+const drawFc = () => {
+  const rows = D.forecast.filter(r => r.category === fcCat), labels = rows.map(r => r.week);
+  lineChart($('f-fc'), labels, [{name: 'Demand', color: 'var(--ink)', values: rows.map(r => r.demand)}, {name: 'Sold', color: 'var(--mute)', values: rows.map(r => r.sold), dash: 1},
+    {name: 'Forecast', color: 'var(--c1)', values: rows.map(r => r.forecast)}],
+    {fmt: v => num(v), min: 0, tick: i => { const d = new Date(labels[i] + 'T00:00:00Z'), p = i ? new Date(labels[i - 1] + 'T00:00:00Z') : null;
+      return (!p || p.getUTCMonth() !== d.getUTCMonth()) && d.getUTCMonth() % 3 === 0 ? `${MON[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}` : null; },
+     tipTitle: i => 'Week of ' + new Date(labels[i] + 'T00:00:00Z').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'}), aria: 'Weekly demand, sales and forecast'});
+  for (const b of $('fc-f').children) b.setAttribute('aria-pressed', b.dataset.c === fcCat);
+};
+$('fc-f').innerHTML = cats.map(c => `<button type="button" data-c="${c}">${c} · ${pct(A.by_category[c])} error</button>`).join('');
+$('fc-f').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { fcCat = b.dataset.c; drawFc(); } });
+drawFc();
+$('cover').innerHTML = D.cover.map(r => `<tr><td>${esc(r.category)}</td><td class="n">${num(r.on_hand)}</td><td class="n">${num(r.on_order)}</td><td class="n">${num(r.forecast_13w)}</td><td class="n${r.weeks_cover < 10 ? ' bad' : ''}">${r.weeks_cover}</td></tr>`).join('');
 
 const packs = D.reorder.filter(r => r.category === 'Packs');
 const lift = packs.reduce((a, r) => a + r.new_rop, 0) / packs.reduce((a, r) => a + r.old_rop, 0) - 1;
