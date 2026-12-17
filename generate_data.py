@@ -43,44 +43,62 @@ for cat, (sup, _, (lo, hi)) in cats.items():
                      rng.lognormal(0.6, 0.7)))  # base daily demand: few best sellers, long tail
 products = pd.DataFrame(rows, columns=["sku", "product", "category", "supplier_id", "price", "unit_cost", "base_demand"])
 
-sales, pos, snaps = [], [], []
-sup_idx = suppliers.set_index("supplier_id")
-for p in products.itertuples():
-    season = np.array(cats[p.category][1])[days.month - 1]
-    weekday = np.where(days.dayofweek >= 5, 1.3, 0.9)
-    promo = np.where((days.month == 11) & (days.day >= 24), 3.0, 1.0)  # Black Friday week
-    demand = rng.poisson(p.base_demand * season * weekday * promo)
 
-    s = sup_idx.loc[p.supplier_id]
-    # The brand's (flawed) policy: reorder at a flat 30 days of average demand, using the
-    # *quoted* lead time and no seasonality. This is what the analysis catches.
-    avg = p.base_demand
-    rop = int(avg * (s.quoted_lead_days + 7))
-    qty = int(avg * 90)
-    on_hand, pipeline = int(avg * 75), []
-    for d, day in enumerate(days):
-        for po in [x for x in pipeline if x["received_date"] == day]:
-            on_hand += po["qty"]
-            pipeline.remove(po)
-        sold = min(demand[d], on_hand)
-        on_hand -= sold
-        if sold:
-            sales.append((day, p.sku, sold))
-        snaps.append((day, p.sku, on_hand))  # end-of-day stock, like a nightly WMS snapshot
-        if on_hand + sum(x["qty"] for x in pipeline) <= rop:
-            lt = max(7, int(rng.normal(s["_mean"], s["_sd"])))
-            po = dict(po_id=f"PO-{len(pos)+1:05d}", sku=p.sku, supplier_id=p.supplier_id, order_date=day, qty=qty,
-                      promised_date=day + pd.Timedelta(days=int(s.quoted_lead_days)),
-                      received_date=day + pd.Timedelta(days=lt))
-            pipeline.append(po)
-            pos.append(po)
-    products.loc[products.sku == p.sku, "on_hand"] = on_hand
+def demand_rate(base, category, dates):
+    """Expected units per day: base x month seasonality x weekend lift x Black Friday week."""
+    season = np.array(cats[category][1])[dates.month - 1]
+    weekday = np.where(dates.dayofweek >= 5, 1.3, 0.9)
+    promo = np.where((dates.month == 11) & (dates.day >= 24), 3.0, 1.0)
+    return base * season * weekday * promo
 
-orders = pd.DataFrame(pos)
-orders.loc[orders.received_date > days[-1], "received_date"] = pd.NaT  # still in transit
-pd.DataFrame(sales, columns=["date", "sku", "units"]).to_csv(OUT / "sales.csv", index=False)
-orders.to_csv(OUT / "purchase_orders.csv", index=False)
-pd.DataFrame(snaps, columns=["date", "sku", "on_hand"]).to_csv(OUT / "inventory_daily.csv", index=False)
-products.drop(columns="base_demand").astype({"on_hand": int}).to_csv(OUT / "products.csv", index=False)
-suppliers.drop(columns=["_mean", "_sd"]).to_csv(OUT / "suppliers.csv", index=False)
-print(f"{len(products)} SKUs, {len(sales):,} sales rows, {len(orders)} purchase orders -> {OUT}")
+
+def brand_policy(base, quoted_lead_days):
+    """The brand's (flawed) reorder rule: reorder point on the *quoted* lead time, order 90 days of average demand."""
+    return int(base * (quoted_lead_days + 7)), int(base * 90)
+
+
+def draw_lead_time(rng, supplier_row):
+    return max(7, int(rng.normal(supplier_row["_mean"], supplier_row["_sd"])))
+
+
+def main():
+    sales, pos, snaps = [], [], []
+    sup_idx = suppliers.set_index("supplier_id")
+    for p in products.itertuples():
+        demand = rng.poisson(demand_rate(p.base_demand, p.category, days))
+
+        s = sup_idx.loc[p.supplier_id]
+        # The brand's (flawed) policy: reorder at a flat 30 days of average demand, using the
+        # *quoted* lead time and no seasonality. This is what the analysis catches.
+        rop, qty = brand_policy(p.base_demand, s.quoted_lead_days)
+        on_hand, pipeline = int(p.base_demand * 75), []
+        for d, day in enumerate(days):
+            for po in [x for x in pipeline if x["received_date"] == day]:
+                on_hand += po["qty"]
+                pipeline.remove(po)
+            sold = min(demand[d], on_hand)
+            on_hand -= sold
+            if sold:
+                sales.append((day, p.sku, sold))
+            snaps.append((day, p.sku, on_hand))  # end-of-day stock, like a nightly WMS snapshot
+            if on_hand + sum(x["qty"] for x in pipeline) <= rop:
+                lt = draw_lead_time(rng, s)
+                po = dict(po_id=f"PO-{len(pos)+1:05d}", sku=p.sku, supplier_id=p.supplier_id, order_date=day, qty=qty,
+                          promised_date=day + pd.Timedelta(days=int(s.quoted_lead_days)),
+                          received_date=day + pd.Timedelta(days=lt))
+                pipeline.append(po)
+                pos.append(po)
+        products.loc[products.sku == p.sku, "on_hand"] = on_hand
+
+    orders = pd.DataFrame(pos)
+    orders.loc[orders.received_date > days[-1], "received_date"] = pd.NaT  # still in transit
+    pd.DataFrame(sales, columns=["date", "sku", "units"]).to_csv(OUT / "sales.csv", index=False)
+    orders.to_csv(OUT / "purchase_orders.csv", index=False)
+    pd.DataFrame(snaps, columns=["date", "sku", "on_hand"]).to_csv(OUT / "inventory_daily.csv", index=False)
+    products.drop(columns="base_demand").astype({"on_hand": int}).to_csv(OUT / "products.csv", index=False)
+    suppliers.drop(columns=["_mean", "_sd"]).to_csv(OUT / "suppliers.csv", index=False)
+    print(f"{len(products)} SKUs, {len(sales):,} sales rows, {len(orders)} purchase orders -> {OUT}")
+
+
+if __name__ == "__main__":
+    main()

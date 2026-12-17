@@ -47,7 +47,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Revenue, 24 months'"
+                  "Value": "'Revenue since Dec 2024'"
                 }
               }
             }

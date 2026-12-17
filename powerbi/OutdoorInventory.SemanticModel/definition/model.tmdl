@@ -9,11 +9,13 @@ model Model
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
-annotation PBI_QueryOrder = ["BaseUrl", "Products", "Suppliers", "Daily", "PurchaseOrders", "ReorderPlan"]
+annotation PBI_QueryOrder = ["BaseUrl", "Products", "Suppliers", "Daily", "PurchaseOrders", "ReorderPlan", "Forecast"]
 
 ref table Products
 ref table Suppliers
 ref table Daily
 ref table PurchaseOrders
 ref table ReorderPlan
+ref table Calendar
+ref table Forecast
 

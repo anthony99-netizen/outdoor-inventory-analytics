@@ -1,0 +1,129 @@
+table Forecast
+	lineageTag: 898367e8-5387-0180-ad1d-27728a63e9d6
+
+	measure 'Actual Demand' = SUM(Forecast[demand])
+		formatString: #,0
+		lineageTag: 9f0dac58-5259-e6b6-a1a1-2fc40d018869
+
+	measure 'Sold Units' = SUM(Forecast[sold])
+		formatString: #,0
+		lineageTag: 4f098722-4ee3-fa05-8773-1f249d530546
+
+	measure 'Forecast Units' = SUM(Forecast[forecast])
+		formatString: #,0
+		lineageTag: ebcffe6f-5c47-74ee-e680-dffbb1b325ba
+
+	measure 'Forecast Error (WAPE)' = ```
+			-- Weighted absolute percent error on the 13 held-out weeks (rows with both a forecast and an actual):
+			-- total size of the misses / total demand. Big weeks count more than small ones.
+			VAR Scored = FILTER(Forecast, NOT ISBLANK(Forecast[forecast]) && NOT ISBLANK(Forecast[demand]))
+			RETURN DIVIDE(SUMX(Scored, ABS(Forecast[forecast] - Forecast[demand])), SUMX(Scored, Forecast[demand]))
+			```
+		formatString: 0.0%
+		lineageTag: a9835122-0fd1-4ed5-d604-fd4ed1a55e66
+
+	measure 'Baseline Error (WAPE)' = ```
+			-- Same score for the simple benchmark: the average of the 4 weeks before the held-out period.
+			VAR Scored = FILTER(Forecast, NOT ISBLANK(Forecast[baseline]) && NOT ISBLANK(Forecast[demand]))
+			RETURN DIVIDE(SUMX(Scored, ABS(Forecast[baseline] - Forecast[demand])), SUMX(Scored, Forecast[demand]))
+			```
+		formatString: 0.0%
+		lineageTag: 746599c0-fe67-e67f-fb71-9792c08bdaa8
+
+	measure 'Forecast Bias' = ```
+			-- Above 0 = the forecast runs high (too much stock), below 0 = runs low (stockouts).
+			VAR Scored = FILTER(Forecast, NOT ISBLANK(Forecast[forecast]) && NOT ISBLANK(Forecast[demand]))
+			RETURN DIVIDE(SUMX(Scored, Forecast[forecast] - Forecast[demand]), SUMX(Scored, Forecast[demand]))
+			```
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: 4f624349-1391-bf35-f9a5-961d99742d2e
+
+	measure 'Hidden Demand' = ```
+			-- Demand the sales data hides because shelves were empty: rebuilt demand / units actually sold - 1.
+			DIVIDE([Actual Demand], [Sold Units]) - 1
+			```
+		formatString: +0.0%
+		lineageTag: 5c2d0e36-faec-22f1-a801-6a0bfdb282f2
+
+	measure 'Next 13 Weeks Forecast' = CALCULATE(SUM(Forecast[forecast]), ISBLANK(Forecast[demand]))
+		formatString: #,0
+		lineageTag: 4826502a-31c6-78b8-a8e5-e17c4aca3b03
+
+	measure 'Weeks of Cover' = ```
+			-- Stock on hand + on order / average weekly forecast. Forecast has no link to the SKU tables,
+			-- so TREATAS passes the category filter across to the reorder plan.
+			VAR Stock =
+			    CALCULATE(SUM(ReorderPlan[on_hand]) + SUM(ReorderPlan[on_order]), TREATAS(VALUES(Forecast[category]), ReorderPlan[category]))
+			RETURN DIVIDE(Stock, [Next 13 Weeks Forecast] / 13)
+			```
+		formatString: 0.0
+		lineageTag: ca1006ac-5203-9158-6021-ba8f258ad37d
+
+	column week
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: ad0bde31-37ef-ed86-c881-1f4fc8a9ecde
+		summarizeBy: none
+		sourceColumn: week
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column category
+		dataType: string
+		lineageTag: 208dec09-150d-34bd-9c50-aaaee5c87afe
+		summarizeBy: none
+		sourceColumn: category
+
+		annotation SummarizationSetBy = User
+
+	column demand
+		dataType: double
+		formatString: #,0
+		lineageTag: 9411d3ca-0724-6b56-9653-bbb96ede1e2d
+		summarizeBy: sum
+		sourceColumn: demand
+
+		annotation SummarizationSetBy = User
+
+	column sold
+		dataType: double
+		formatString: #,0
+		lineageTag: 9a465227-e6b2-5aa2-78b3-ef2f80f57b9a
+		summarizeBy: sum
+		sourceColumn: sold
+
+		annotation SummarizationSetBy = User
+
+	column forecast
+		dataType: double
+		formatString: #,0
+		lineageTag: a049a679-a10b-179f-c02a-bb8d9e59e77e
+		summarizeBy: sum
+		sourceColumn: forecast
+
+		annotation SummarizationSetBy = User
+
+	column baseline
+		dataType: double
+		formatString: #,0
+		lineageTag: 7e56eed8-74ec-9d14-a0fc-d1d2cc375ad4
+		summarizeBy: sum
+		sourceColumn: baseline
+
+		annotation SummarizationSetBy = User
+
+	partition Forecast = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents(BaseUrl & "data/demand_forecast.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
+				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    // Weeks with no actual yet (the future) or no held-out forecast have blank cells: make them null, not text
+				    NoBlanks = Table.ReplaceValue(Headers, "", null, Replacer.ReplaceValue, {"demand", "sold", "forecast", "baseline"}),
+				    Typed = Table.TransformColumnTypes(NoBlanks, {{"week", type date}, {"category", type text}, {"demand", type number}, {"sold", type number}, {"forecast", type number}, {"baseline", type number}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table

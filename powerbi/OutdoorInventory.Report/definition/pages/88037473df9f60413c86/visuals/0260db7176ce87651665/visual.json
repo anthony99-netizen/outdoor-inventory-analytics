@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Simulated 25-SKU outdoor brand, Dec 2024 to Nov 2026. Lost sales = stockout days x normal daily demand x price.",
+                    "value": "Simulated 25-SKU outdoor brand, Dec 2024 onward, refreshed every Monday. Lost sales = stockout days x normal daily demand x price.",
                     "textStyle": {
                       "fontSize": "11pt",
                       "color": "#605E5C"

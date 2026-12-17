@@ -27,6 +27,95 @@ table Daily
 		formatString: \$#,0
 		lineageTag: b3d6e1d9-366b-78d9-90a3-012020753e0e
 
+	measure 'In-Stock Rate' = ```
+			-- Share of SKU-days that ended with stock on the shelf. 100% = never ran out.
+			DIVIDE(CALCULATE(COUNTROWS(Daily), Daily[on_hand] > 0), COUNTROWS(Daily))
+			```
+		formatString: 0.0%
+		lineageTag: 991870a5-9bf8-bf70-e516-d461b40f0465
+
+	measure 'Cost of Goods Sold' = SUMX(Daily, Daily[units] * RELATED(Products[unit_cost]))
+		formatString: \$#,0
+		lineageTag: 69066f55-01ab-ea01-1b45-68a80cffe2a2
+
+	measure 'Stock Value at Cost' = ```
+			-- Stock is a snapshot, so it can't be summed across days. Take the LAST day in view
+			-- (end of month on a monthly chart, today on a card), valued at unit cost.
+			VAR LastDay = MAX(Daily[date])
+			RETURN
+			    CALCULATE(SUMX(Daily, Daily[on_hand] * RELATED(Products[unit_cost])), Daily[date] = LastDay)
+			```
+		formatString: \$#,0
+		lineageTag: 91085f64-3d02-6491-f551-a2af529e86ca
+
+	measure 'Avg Stock at Cost' = ```
+			-- Average of the end-of-day stock value over the days in view.
+			AVERAGEX(VALUES(Daily[date]), CALCULATE(SUMX(Daily, Daily[on_hand] * RELATED(Products[unit_cost]))))
+			```
+		formatString: \$#,0
+		lineageTag: 90ca9390-045d-015e-8410-ecd35130f74c
+
+	measure 'Inventory Turns' = ```
+			-- How many times a year the stock sells through: cost of goods sold / average stock at cost,
+			-- scaled to a full year so any date range compares fairly.
+			DIVIDE([Cost of Goods Sold], [Avg Stock at Cost]) * DIVIDE(365, DISTINCTCOUNT(Daily[date]))
+			```
+		formatString: 0.0
+		lineageTag: 380be541-3cb6-9383-d166-539a7f8c5b6b
+
+	measure 'Revenue Last Year' = ```
+			-- Same dates one year earlier. Needs the Calendar table (marked as a date table).
+			CALCULATE([Revenue], SAMEPERIODLASTYEAR('Calendar'[Date]))
+			```
+		formatString: \$#,0
+		lineageTag: f9f4db0d-b03c-3506-dab9-830bb9e69b8d
+
+	measure 'Revenue YoY' = ```
+			-- Blank when there is no full prior year to compare with (the first year of data).
+			VAR LastYear = [Revenue Last Year]
+			RETURN IF(NOT ISBLANK(LastYear), DIVIDE([Revenue], LastYear) - 1)
+			```
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: a335f319-47aa-971a-4ee4-24c181af1002
+
+	measure 'Revenue Rolling 13 Weeks' = ```
+			-- The 91 days ending on the last date in view: a smooth trend line without weekly noise.
+			-- Blank past the end of the data, so the line stops where the data stops.
+			VAR LastData = CALCULATE(MAX(Daily[date]), REMOVEFILTERS('Calendar'))
+			RETURN
+			    IF(MIN('Calendar'[Date]) <= LastData,
+			        CALCULATE([Revenue], DATESINPERIOD('Calendar'[Date], MAX('Calendar'[Date]), -91, DAY)))
+			```
+		formatString: \$#,0
+		lineageTag: 40372139-7f87-53fb-9e8f-55be06fb08a2
+
+	measure 'Rolling 13 Weeks Last Year' = ```
+			-- The rolling 13-week revenue for the same dates one year earlier, to draw both years on one chart.
+			CALCULATE([Revenue Rolling 13 Weeks], SAMEPERIODLASTYEAR('Calendar'[Date]))
+			```
+		formatString: \$#,0
+		lineageTag: 4fa3861f-b5bb-85ab-105d-623b2b733995
+
+	measure 'Revenue 13 Weeks vs Last Year' = ```
+			-- Latest 13 weeks vs the same 13 weeks a year ago (364 days back, so weekdays line up).
+			VAR LastDay = CALCULATE(MAX(Daily[date]), REMOVEFILTERS('Calendar'))
+			VAR ThisPeriod = CALCULATE([Revenue], REMOVEFILTERS('Calendar'), DATESINPERIOD('Calendar'[Date], LastDay, -91, DAY))
+			VAR LastYear = CALCULATE([Revenue], REMOVEFILTERS('Calendar'), DATESINPERIOD('Calendar'[Date], LastDay - 364, -91, DAY))
+			RETURN DIVIDE(ThisPeriod, LastYear) - 1
+			```
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: a677ee6c-7081-0f1a-831d-e2898749118d
+
+	measure 'In-Stock Rate Last 13 Weeks' = ```
+			VAR LastDay = CALCULATE(MAX(Daily[date]), REMOVEFILTERS('Calendar'))
+			RETURN CALCULATE([In-Stock Rate], REMOVEFILTERS('Calendar'), DATESINPERIOD('Calendar'[Date], LastDay, -91, DAY))
+			```
+		formatString: 0.0%
+		lineageTag: 97973c0e-c655-6efb-a81b-185c566f35ee
+
+	measure 'Data Through' = FORMAT(CALCULATE(MAX(Daily[date]), REMOVEFILTERS(Daily)), "mmm d, yyyy")
+		lineageTag: aafebb79-57ca-0004-43de-2a559d2d5903
+
 	column date
 		dataType: dateTime
 		formatString: yyyy-mm-dd

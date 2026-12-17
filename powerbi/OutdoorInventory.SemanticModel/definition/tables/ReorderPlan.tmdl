@@ -9,6 +9,10 @@ table ReorderPlan
 		formatString: 0
 		lineageTag: 63bea27f-c987-28c9-b8fa-30ddda31dfa7
 
+	measure 'SKUs Out of Stock' = CALCULATE(COUNTROWS(ReorderPlan), ReorderPlan[on_hand] = 0)
+		formatString: 0
+		lineageTag: 0371c3a7-c322-69d6-7936-94bc2936e6e4
+
 	measure 'Reorder Point Change' = DIVIDE(SUM(ReorderPlan[new_rop]), SUM(ReorderPlan[old_rop])) - 1
 		formatString: +0.0%;-0.0%;0.0%
 		lineageTag: c8ef76b5-3060-0064-c617-a75425e186d6
@@ -116,6 +120,23 @@ table ReorderPlan
 
 		annotation SummarizationSetBy = User
 
+	column status
+		dataType: string
+		lineageTag: 1073ad0e-0f3e-5f52-b67a-553cd45aab4a
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = User
+
+	column stock_value
+		dataType: double
+		formatString: \$#,0
+		lineageTag: 2f352806-70b6-d219-8925-3a1a900c5655
+		summarizeBy: none
+		sourceColumn: stock_value
+
+		annotation SummarizationSetBy = User
+
 	column abc_class
 		dataType: string
 		lineageTag: 587dd78d-6096-bc95-dc76-5686781beb2d
@@ -130,7 +151,7 @@ table ReorderPlan
 				let
 				    Source = Csv.Document(Web.Contents(BaseUrl & "data/reorder_plan.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),
 				    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
-				    Typed = Table.TransformColumnTypes(Headers, {{"sku", type text}, {"product", type text}, {"category", type text}, {"supplier", type text}, {"on_hand", Int64.Type}, {"on_order", Int64.Type}, {"avg_daily", type number}, {"old_rop", Int64.Type}, {"new_rop", Int64.Type}, {"safety_stock", Int64.Type}, {"weeks_of_supply", type number}, {"reorder_now", type text}, {"abc_class", type text}}, "en-US"),
+				    Typed = Table.TransformColumnTypes(Headers, {{"sku", type text}, {"product", type text}, {"category", type text}, {"supplier", type text}, {"on_hand", Int64.Type}, {"on_order", Int64.Type}, {"avg_daily", type number}, {"old_rop", Int64.Type}, {"new_rop", Int64.Type}, {"safety_stock", Int64.Type}, {"weeks_of_supply", type number}, {"reorder_now", type text}, {"status", type text}, {"stock_value", type number}, {"abc_class", type text}}, "en-US"),
 				    Flag = Table.TransformColumns(Typed, {{"reorder_now", each _ = "True", type logical}})
 				in
 				    Flag
