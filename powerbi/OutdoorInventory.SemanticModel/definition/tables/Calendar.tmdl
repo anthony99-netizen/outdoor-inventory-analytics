@@ -1,0 +1,68 @@
+table Calendar
+	lineageTag: 61d06177-b210-47ea-36bb-020242f6c923
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: 0dcb06c0-96be-1123-2e7e-86ee7cb12b9a
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Date]
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 390fd42b-3c6d-3053-c692-33168775f7cc
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Year]
+
+		annotation SummarizationSetBy = User
+
+	column Month
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 7914c977-ba09-14c9-c012-78543d719119
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month]
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Week Start'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 20ffcad2-6101-0492-82d7-dcc6c37d0694
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Week Start]
+
+		annotation SummarizationSetBy = User
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition Calendar = calculated
+		mode: import
+		source = ```
+				-- One row per day, whole years, no gaps: what time intelligence functions (SAMEPERIODLASTYEAR,
+				-- DATESINPERIOD) need. Built from the data, so it grows by itself as new weeks arrive.
+				VAR FirstDay = MIN(Daily[date])
+				VAR LastDay = MAX(Daily[date])
+				RETURN
+				    ADDCOLUMNS(
+				        CALENDAR(DATE(YEAR(FirstDay), 1, 1), DATE(YEAR(LastDay), 12, 31)),
+				        "Year", YEAR([Date]),
+				        "Month", DATE(YEAR([Date]), MONTH([Date]), 1),
+				        "Week Start", [Date] - WEEKDAY([Date], 3)
+				    )
+				```
+
+	annotation PBI_ResultType = Table

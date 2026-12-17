@@ -23,7 +23,9 @@ header svg.topo{position:absolute;inset:0;width:100%;height:100%;opacity:.13}
 header .wrap{position:relative}
 h1,h2{font-family:Archivo,system-ui,sans-serif;font-weight:800;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
 h1{font-size:clamp(32px,4.6vw,52px);max-width:22ch}h2{font-size:clamp(22px,2.6vw,30px)}
-.lede{max-width:68ch;color:#cfd6d9;margin:0 0 28px}
+.lede{max-width:68ch;color:#cfd6d9;margin:0 0 10px}.asof{color:#b8c2c6;font-size:14px;margin:0 0 28px}
+.ok{color:#2f7f8f;font-weight:600}.pill{display:inline-block;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid var(--line)}
+ol.steps{padding-left:1.2em;max-width:76ch}ol.steps li{margin-bottom:.5em}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
 .kpi{border-top:3px solid #3c4b52;padding-top:10px}.kpi.hot{border-color:var(--blaze)}
 .kpi b{display:block;font:800 clamp(28px,3.4vw,40px)/1.1 Archivo,sans-serif;white-space:nowrap}
@@ -65,6 +67,7 @@ footer{color:var(--mute);font-size:14px}
   <div class="wrap">
     <h1 id="title">Late pack shipments are the biggest leak in this inventory</h1>
     <p class="lede" id="lede"></p>
+    <p class="asof" id="asof"></p>
     <div class="kpis" id="kpis"></div>
   </div>
 </header>
@@ -72,7 +75,7 @@ footer{color:var(--mute);font-size:14px}
 <main class="band"><div class="wrap">
   <section class="card">
     <h2>Packs peak in summer, exactly when they run out</h2>
-    <p class="note">Monthly revenue by category, Dec 2024 to Nov 2026. Dips inside a peak season are stockouts, not weak demand.</p>
+    <p class="note">Monthly revenue by category, <span id="span"></span>. Dips inside a peak season are stockouts, not weak demand.</p>
     <div class="legend" id="legend"></div>
     <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Stacked bar chart of monthly revenue by category"></svg></div>
   </section>
@@ -106,12 +109,36 @@ footer{color:var(--mute);font-size:14px}
     <h2>Reorder points rebuilt on real lead times</h2>
     <p class="note">Old rule: average demand x (quoted lead time + 7 days). New: demand x actual lead time + safety stock for a 95% service level. Flagged rows should be ordered now, counting stock already on order.</p>
     <div class="filters" id="filters"></div>
-    <div class="scroll"><table><thead><tr><th>SKU</th><th>Product</th><th>ABC</th><th class="n">On hand</th><th class="n">On order</th><th class="n">Units/day</th><th class="n">Old ROP</th><th class="n">New ROP</th><th class="n">Weeks left</th><th></th></tr></thead><tbody id="rop"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>SKU</th><th>Product</th><th>ABC</th><th class="n">On hand</th><th class="n">On order</th><th class="n">Units/day</th><th class="n">Old ROP</th><th class="n">New ROP</th><th class="n">Weeks left</th><th>Status</th></tr></thead><tbody id="rop"></tbody></table></div>
+  </section>
+
+  <section class="card">
+    <h2 id="h-health"></h2>
+    <p class="note">Running out is one failure; carrying too much is the other. In-stock rate = share of SKU-days with stock on the shelf. Turns = cost of goods sold in the last 365 days / average stock at cost. Higher turns means less cash sitting in the warehouse.</p>
+    <div class="tiles" id="h-tiles"></div>
+    <div class="legend" id="lg-is"></div>
+    <div class="fig line" id="f-is"></div>
+    <div class="scroll" style="margin-top:14px"><table><thead><tr><th>Category</th><th class="n">In stock, last 13 weeks</th><th class="n">Turns per year</th><th class="n">Stock at cost today</th><th class="n">SKUs out of stock</th></tr></thead><tbody id="h-cat"></tbody></table></div>
   </section>
 
   <section class="card">
     <h2>What to do this quarter</h2>
     <ol class="fix" id="fix"></ol>
+  </section>
+
+  <section class="card">
+    <h2>This report rebuilds itself every Monday</h2>
+    <p class="note">A scheduled GitHub Action runs one command, <code>python run.py</code>, every Monday at 6 AM Denver time:</p>
+    <ol class="steps">
+      <li><b>Pull the new week.</b> Last week's sales, stock snapshots and purchase orders are added to the history (here a simulated ERP export).</li>
+      <li><b>Check the data.</b> The checks below run first. If any fails, the run stops and nothing is published.</li>
+      <li><b>Run the analysis.</b> The same SQL and Python rebuild the reorder plan, forecast and inventory health.</li>
+      <li><b>Publish.</b> This page and the CSVs behind the Power BI report are committed, and the run is logged below.</li>
+    </ol>
+    <div class="grid2">
+      <div><h3>Data checks, latest run</h3><table><tbody id="checks"></tbody></table></div>
+      <div><h3>Run log</h3><p class="note">One row per weekly run. In stock = last 13 weeks; Out = SKUs at zero stock.</p><div class="scroll"><table><thead><tr><th>Data through</th><th class="n">In stock</th><th class="n">Out</th><th class="n">Order now</th><th class="n">Fcst error</th></tr></thead><tbody id="runlog"></tbody></table></div></div>
+    </div>
   </section>
 
   <footer>
@@ -133,9 +160,13 @@ const abcOf = Object.fromEntries(D.abc.map(r => [r.sku, r.abc_class]));
 const packShare = K.packs_lost / K.lost_revenue;
 
 $('title').textContent = `Late pack shipments cost an estimated ${k(K.packs_lost)} in lost sales`;
+const H = D.health, fmtDate = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'});
+const first = D.monthly_revenue[0].month, mName = m => new Date(m + '-01T00:00:00Z').toLocaleDateString('en-US', {month: 'short', year: 'numeric', timeZone: 'UTC'});
+$('span').textContent = `${mName(first)} to ${fmtDate(H.as_of)}`;
+$('asof').innerHTML = `Data through <b>${fmtDate(H.as_of)}</b> · refreshed every Monday · ${D.checks.filter(c => c.ok).length} of ${D.checks.length} data checks passed`;
 $('lede').textContent = `Two years of sales, stock and purchase orders for a ${K.skus}-SKU outdoor brand. Stockouts cost about ${k(K.lost_revenue)} (${(K.lost_revenue/K.revenue*100).toFixed(1)}% of revenue), and ${Math.round(packShare*100)}% of that is packs from one supplier whose real lead time runs ${Math.round(K.worst_actual - K.worst_quoted)} days past its quote.`;
 $('kpis').innerHTML = [
-  [k(K.revenue), 'revenue, 24 months'],
+  [k(K.revenue), `revenue since ${mName(first)}`],
   [k(K.lost_revenue), 'estimated lost to stockouts', 1],
   [K.worst_on_time.toFixed(0) + '%', `on time from ${esc(K.worst_supplier)}`, 1],
   [K.reorder_now, `SKUs to reorder now, of ${K.skus}`],
@@ -181,9 +212,10 @@ $('lost').innerHTML = lost.map(r => `<div class="bar"><span title="${esc(r.sku)}
 $('sup').innerHTML = D.supplier_performance.map(r => `<tr><td>${esc(r.supplier)}<br><span class="note">${esc(r.country)}</span></td><td class="n">${r.quoted_lead_days}</td><td class="n${r.actual_lead_days > r.quoted_lead_days ? ' bad' : ''}">${r.actual_lead_days}</td><td class="n${r.on_time_pct < 80 ? ' bad' : ''}">${r.on_time_pct}%</td><td class="n">${r.worst_days_late > 0 ? r.worst_days_late + 'd' : 'never'}</td></tr>`).join('');
 
 let cat = 'All';
+const rank = r => ['Out of stock', 'Order now', 'Overstock', 'OK'].indexOf(r.status);
 const renderRop = () => {
-  const rows = D.reorder.filter(r => cat === 'All' || r.category === cat).sort((a, b) => (b.reorder_now - a.reorder_now) || (a.weeks_of_supply - b.weeks_of_supply));
-  $('rop').innerHTML = rows.map(r => `<tr><td>${esc(r.sku)}</td><td>${esc(r.product)}</td><td>${esc(abcOf[r.sku] || '')}</td><td class="n">${r.on_hand}</td><td class="n">${r.on_order}</td><td class="n">${r.avg_daily}</td><td class="n">${r.old_rop}</td><td class="n${r.new_rop > r.old_rop * 1.15 ? ' bad' : ''}">${r.new_rop}</td><td class="n">${r.weeks_of_supply ?? ''}</td><td>${r.reorder_now ? '<span class="flag">Order now</span>' : ''}</td></tr>`).join('');
+  const rows = D.reorder.filter(r => cat === 'All' || r.category === cat).sort((a, b) => (rank(a) - rank(b)) || (a.weeks_of_supply - b.weeks_of_supply));
+  $('rop').innerHTML = rows.map(r => `<tr><td>${esc(r.sku)}</td><td>${esc(r.product)}</td><td>${esc(abcOf[r.sku] || '')}</td><td class="n">${r.on_hand}</td><td class="n">${r.on_order}</td><td class="n">${r.avg_daily}</td><td class="n">${r.old_rop}</td><td class="n${r.new_rop > r.old_rop * 1.15 ? ' bad' : ''}">${r.new_rop}</td><td class="n">${r.weeks_of_supply ?? ''}</td><td>${r.status === 'OK' ? '<span class="pill">OK</span>' : r.status === 'Overstock' ? '<span class="pill">Overstock</span>' : `<span class="flag">${esc(r.status)}</span>`}</td></tr>`).join('');
   for (const b of $('filters').children) b.setAttribute('aria-pressed', b.dataset.c === cat);
 };
 $('filters').innerHTML = ['All', ...cats].map(c => `<button type="button" data-c="${c}">${c}</button>`).join('');
@@ -257,6 +289,23 @@ $('fix').innerHTML = [
   `<b>Protect the A items first.</b> ${K.a_skus} of ${K.skus} SKUs drive 80% of revenue. Review their stock weekly; let C items run leaner to fund the extra pack inventory.`,
   `<b>Order the ${K.reorder_now} flagged SKUs now</b> so stock lands before the spring ramp.`,
 ].map(t => `<li>${t}</li>`).join('');
+
+// ---------- inventory health ----------
+$('h-health').textContent = `In stock ${pct(H.in_stock_13w)} of the time over the last 13 weeks`;
+$('h-tiles').innerHTML = [[pct(H.in_stock_13w, 1), 'in stock, last 13 weeks'], [H.turns.toFixed(1) + 'x', 'inventory turns per year'], [usd(H.stock_value), 'stock on hand at cost'],
+  [H.out_of_stock, `SKUs out of stock today, of ${K.skus}`], [(H.revenue_13w_yoy > 0 ? '+' : '') + pct(H.revenue_13w_yoy, 1), 'revenue, last 13 weeks vs a year ago']]
+  .map(([b, t]) => `<div class="tile"><b>${b}</b><span>${t}</span></div>`).join('');
+$('lg-is').innerHTML = cats.map(c => `<span><i class="ln" style="background:${col(c)}"></i>${c}</span>`).join('');
+const isM = [...new Set(H.monthly.map(r => r.month))];
+lineChart($('f-is'), isM, cats.map(c => ({name: c, color: col(c), values: isM.map(m => H.monthly.find(r => r.month === m && r.category === c)?.in_stock ?? null)})),
+  {fmt: v => pct(v), min: 0, max: 1, target: 0.95, tick: i => { const [y, m] = isM[i].split('-'); return m === '01' || m === '07' ? `${MON[+m - 1]} ${y.slice(2)}` : null; },
+   tipTitle: i => mName(isM[i]), aria: 'Monthly in-stock rate by category'});
+const oos = c => D.reorder.filter(r => r.category === c && r.on_hand === 0).length;
+$('h-cat').innerHTML = H.by_category.map(r => `<tr><td>${esc(r.category)}</td><td class="n${r.in_stock_13w < 0.9 ? ' bad' : ''}">${pct(r.in_stock_13w, 1)}</td><td class="n">${r.turns.toFixed(1)}x</td><td class="n">${usd(r.stock_value)}</td><td class="n">${oos(r.category)}</td></tr>`).join('');
+
+// ---------- weekly run ----------
+$('checks').innerHTML = D.checks.map(c => `<tr><td>${c.ok ? '<span class="ok">Pass</span>' : '<span class="bad">Fail</span>'}</td><td>${esc(c.name)}</td></tr>`).join('');
+$('runlog').innerHTML = [...D.run_log].reverse().slice(0, 12).map(r => `<tr><td class="n" style="text-align:left">${fmtDate(r.data_through)}</td><td class="n">${pct(+r.in_stock_13w, 1)}</td><td class="n">${esc(r.out_of_stock)}</td><td class="n">${esc(r.reorder_now)}</td><td class="n">${pct(+r.forecast_wape, 1)}</td></tr>`).join('');
 }
 </script>
 </body>

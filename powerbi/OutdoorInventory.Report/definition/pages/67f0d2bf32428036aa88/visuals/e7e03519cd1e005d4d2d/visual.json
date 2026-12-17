@@ -1,0 +1,175 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/1.5.0/schema.json",
+  "name": "e7e03519cd1e005d4d2d",
+  "position": {
+    "x": 24,
+    "y": 470,
+    "z": 10000,
+    "height": 238,
+    "width": 1232,
+    "tabOrder": 10000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "product"
+                }
+              },
+              "queryRef": "ReorderPlan.product",
+              "nativeQueryRef": "product"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "category"
+                }
+              },
+              "queryRef": "ReorderPlan.category",
+              "nativeQueryRef": "category"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "abc_class"
+                }
+              },
+              "queryRef": "ReorderPlan.abc_class",
+              "nativeQueryRef": "abc_class"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "status"
+                }
+              },
+              "queryRef": "ReorderPlan.status",
+              "nativeQueryRef": "status"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "on_hand"
+                }
+              },
+              "queryRef": "ReorderPlan.on_hand",
+              "nativeQueryRef": "on_hand"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "on_order"
+                }
+              },
+              "queryRef": "ReorderPlan.on_order",
+              "nativeQueryRef": "on_order"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "weeks_of_supply"
+                }
+              },
+              "queryRef": "ReorderPlan.weeks_of_supply",
+              "nativeQueryRef": "weeks_of_supply"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "ReorderPlan"
+                    }
+                  },
+                  "Property": "stock_value"
+                }
+              },
+              "queryRef": "ReorderPlan.stock_value",
+              "nativeQueryRef": "stock_value"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "ReorderPlan"
+                  }
+                },
+                "Property": "weeks_of_supply"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Stock status by SKU'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

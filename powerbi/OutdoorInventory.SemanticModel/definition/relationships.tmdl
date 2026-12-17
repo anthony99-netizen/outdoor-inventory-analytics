@@ -1,3 +1,7 @@
+relationship 7c99772f-42fd-255c-cf5c-9d33ae90bd24
+	fromColumn: Daily.date
+	toColumn: Calendar.Date
+
 relationship e8f5126e-48a8-40eb-08f1-de643a25ba4c
 	fromColumn: Daily.sku
 	toColumn: Products.sku
